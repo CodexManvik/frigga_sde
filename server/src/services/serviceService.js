@@ -1,4 +1,5 @@
 import { Service } from '../models/Service.js';
+import { Dependency } from '../models/Dependency.js';
 import { conflictError, notFoundError } from '../errors.js';
 
 // Escape user text so it is matched literally inside a RegExp.
@@ -25,10 +26,35 @@ export async function listServices({ tier, ownerTeam, q } = {}) {
   return Service.find(filter).sort({ slug: 1 });
 }
 
+// One side of an edge as shown on the service detail page.
+function toLink(dependency, other) {
+  return {
+    id: dependency.id,
+    slug: other.slug,
+    name: other.name,
+    tier: other.tier,
+    type: dependency.type,
+    critical: dependency.critical,
+  };
+}
+
+const bySlug = (a, b) => (a.slug < b.slug ? -1 : a.slug > b.slug ? 1 : 0);
+
 export async function getServiceBySlug(slug) {
   const service = await findBySlugOrThrow(slug);
-  // Dependency lists are filled in Phase 4, when the Dependency model exists.
-  return { ...service.toJSON(), dependsOn: [], dependedOnBy: [] };
+
+  const [outgoing, incoming] = await Promise.all([
+    Dependency.find({ from: service._id }).populate('to', 'slug name tier'),
+    Dependency.find({ to: service._id }).populate('from', 'slug name tier'),
+  ]);
+
+  return {
+    ...service.toJSON(),
+    // Services this one needs.
+    dependsOn: outgoing.filter((d) => d.to).map((d) => toLink(d, d.to)).sort(bySlug),
+    // Services that need this one.
+    dependedOnBy: incoming.filter((d) => d.from).map((d) => toLink(d, d.from)).sort(bySlug),
+  };
 }
 
 export async function createService(data) {
@@ -49,8 +75,33 @@ export async function updateService(slug, changes) {
   return service;
 }
 
-export async function removeService(slug) {
-  // Phase 4 adds the dependents check and ?force=true.
+// Refuses to delete a service others depend on, unless force is true; then it
+// deletes every edge touching the service (both directions) and the service.
+// Its own outgoing edges never block deletion.
+export async function removeService(slug, { force = false } = {}) {
   const service = await findBySlugOrThrow(slug);
+
+  if (!force) {
+    const incoming = await Dependency.find({ to: service._id }).populate('from', 'slug');
+    const dependents = incoming
+      .filter((d) => d.from)
+      .map((d) => d.from.slug)
+      .sort();
+    if (dependents.length > 0) {
+      const noun = dependents.length === 1 ? 'service depends' : 'services depend';
+      throw conflictError(
+        `Cannot delete ${slug}: ${dependents.length} ${noun} on it`,
+        dependents.map((dependent) => ({
+          path: 'dependents',
+          slug: dependent,
+          message: `${dependent} depends on ${slug}`,
+        })),
+      );
+    }
+  }
+
+  // No transaction (standalone MongoDB): edges go first, so a failure in
+  // between leaves a service with no edges rather than edges with no service.
+  await Dependency.deleteMany({ $or: [{ from: service._id }, { to: service._id }] });
   await service.deleteOne();
 }
