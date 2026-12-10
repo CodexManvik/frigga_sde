@@ -5,7 +5,10 @@ import {
   patchServiceSchema,
   listQuerySchema,
   slugParamsSchema,
+  deleteServiceQuerySchema,
 } from '../validation/service.schemas.js';
+import { blastRadiusQuerySchema } from '../validation/dependency.schemas.js';
+import { getBlastRadius } from '../controllers/graph.controller.js';
 import {
   listServices,
   getService,
@@ -25,6 +28,15 @@ router.patch(
   validate({ params: slugParamsSchema, body: patchServiceSchema }),
   updateService,
 );
-router.delete('/services/:slug', validate({ params: slugParamsSchema }), deleteService);
+router.delete(
+  '/services/:slug',
+  validate({ params: slugParamsSchema, query: deleteServiceQuerySchema }),
+  deleteService,
+);
+router.get(
+  '/services/:slug/blast-radius',
+  validate({ params: slugParamsSchema, query: blastRadiusQuerySchema }),
+  getBlastRadius,
+);
 
 export default router;

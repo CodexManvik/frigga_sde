@@ -26,6 +26,8 @@ export async function updateService(req, res) {
 }
 
 export async function deleteService(req, res) {
-  await serviceService.removeService(req.validated.params.slug);
+  await serviceService.removeService(req.validated.params.slug, {
+    force: req.validated.query.force,
+  });
   res.status(204).end();
 }
