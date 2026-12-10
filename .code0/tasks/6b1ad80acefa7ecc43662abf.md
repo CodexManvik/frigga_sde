@@ -8,7 +8,7 @@ Repositories: codexmanvik/frigga_sde
 - [x] Scaffold package, config and Jest setup
 - [x] AppError and middleware
 - [x] Health route, app.js and server.js
-- [ ] Memory-server test helper, health and 404 tests
+- [x] Memory-server test helper, health and 404 tests
 
 ---
 
