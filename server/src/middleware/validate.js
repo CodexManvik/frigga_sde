@@ -18,6 +18,17 @@ export function validate(schemas) {
         validated[part] = result.data;
       } else {
         for (const issue of result.error.issues) {
+          // Zod reports unknown keys as one issue on the parent object,
+          // listing them in issue.keys; give each key its own detail.
+          if (issue.code === 'unrecognized_keys') {
+            for (const key of issue.keys) {
+              details.push({
+                path: [...issue.path, key].join('.'),
+                message: `${key} is not allowed`,
+              });
+            }
+            continue;
+          }
           details.push({
             path: issue.path.join('.'),
             message: issue.message,
