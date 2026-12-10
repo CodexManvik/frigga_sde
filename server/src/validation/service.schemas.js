@@ -1,13 +1,7 @@
 import { z } from 'zod';
+import { slug, booleanString } from './common.js';
 
 // Same rules as the Mongoose model, checked before a request reaches a controller.
-const SLUG_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
-
-const slug = z
-  .string()
-  .min(2)
-  .max(50)
-  .regex(SLUG_PATTERN, 'slug must be lowercase letters, digits and single hyphens');
 
 // Only http(s) URLs, so values like javascript:alert(1) are refused.
 const httpUrl = z.url({ protocol: /^https?$/ });
@@ -44,3 +38,6 @@ export const listQuerySchema = z.object({
 });
 
 export const slugParamsSchema = z.object({ slug });
+
+// DELETE /services/:slug?force=true also deletes every edge touching the service.
+export const deleteServiceQuerySchema = z.strictObject({ force: booleanString });
