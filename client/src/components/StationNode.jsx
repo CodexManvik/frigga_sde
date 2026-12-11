@@ -1,5 +1,6 @@
 import { memo } from 'react';
 import { Handle, Position } from '@xyflow/react';
+import { HOP_MS } from '../lib/motion.js';
 
 export const RING = 32; // station ring diameter; the node box is the ring
 
@@ -10,7 +11,7 @@ function StationNode({ data }) {
   const interchange = service.tier === 1;
 
   return (
-    <div className={`station station--${state}`} style={{ '--delay': `${(hops ?? 0) * 120}ms` }}>
+    <div className={`station station--${state}`} style={{ '--delay': `${(hops ?? 0) * HOP_MS}ms` }}>
       <Handle type="target" position={Position.Left} isConnectable={false} className="station__handle" />
       <svg className="station__mark" width={RING} height={RING} viewBox="0 0 32 32" aria-hidden="true">
         {state === 'selected' ? (

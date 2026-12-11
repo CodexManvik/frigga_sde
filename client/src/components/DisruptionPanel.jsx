@@ -1,6 +1,7 @@
 import { useId } from 'react';
 import { Link } from 'react-router-dom';
 import { TeamChip } from './Glyphs.jsx';
+import { HOP_MS } from '../lib/motion.js';
 
 function plural(n, one, many) {
   return `${n} ${n === 1 ? one : many}`;
@@ -110,7 +111,7 @@ export default function DisruptionPanel({
                 {blast.affected.map((stop) => {
                   const service = servicesBySlug.get(stop.slug) ?? {};
                   return (
-                    <li key={stop.slug} className="stop" style={{ '--delay': `${stop.hops * 120}ms` }}>
+                    <li key={stop.slug} className="stop" style={{ '--delay': `${stop.hops * HOP_MS}ms` }}>
                       <span className="stop__disc" aria-hidden="true">
                         {stop.hops}
                       </span>

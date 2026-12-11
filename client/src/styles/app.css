@@ -683,16 +683,19 @@ a:hover {
   stroke-dashoffset: 0;
 }
 
-/* The sweep: red runs outward hop by hop. Reduced motion shows it at once. */
+/* The sweep: red runs outward from the failed station, one hop per beat.
+   Track points from consumer (left) to provider (right), so the line draws
+   from its target end, i.e. away from the failure. Each station turns red as
+   the line reaches it. Reduced motion shows the end state at once. */
 @media (prefers-reduced-motion: no-preference) {
   .rail__hot--solid {
-    animation: rail-sweep var(--hop-ms) linear both;
+    animation: rail-sweep var(--hop-ms) cubic-bezier(0.45, 0, 0.55, 1) both;
   }
-  .rail__hot--dotted,
-  .station--affected .station__disc {
+  .rail__hot--dotted {
     animation: hop-in var(--hop-ms) ease-out both;
   }
   .station--affected .station__disc {
+    animation: station-catch 260ms ease-out both;
     animation-delay: var(--delay);
     transform-origin: center;
     transform-box: fill-box;
@@ -704,10 +707,20 @@ a:hover {
 }
 @keyframes rail-sweep {
   from {
-    stroke-dashoffset: 1;
+    stroke-dashoffset: -1;
   }
   to {
     stroke-dashoffset: 0;
+  }
+}
+@keyframes station-catch {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
   }
 }
 @keyframes hop-in {

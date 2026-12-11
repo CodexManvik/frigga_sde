@@ -56,5 +56,5 @@
   /* Map */
   --track-width: 6px;
   --track-width-hot: 8px;
-  --hop-ms: 120ms;
+  --hop-ms: 550ms;
 }

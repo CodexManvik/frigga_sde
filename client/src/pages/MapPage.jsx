@@ -3,6 +3,7 @@ import { Panel, ReactFlow, useNodesInitialized, useReactFlow, useViewportStore }
 import dagre from '@dagrejs/dagre';
 import { getBlastRadius, getGraph } from '../api.js';
 import { teamColor } from '../lib/teamColor.js';
+import { HOP_MS } from '../lib/motion.js';
 import { toSentence } from '../lib/errors.js';
 import StationNode, { RING } from '../components/StationNode.jsx';
 import RailEdge from '../components/RailEdge.jsx';
@@ -183,7 +184,7 @@ export default function MapPage() {
           data: {
             critical: edge.critical,
             state: hot ? 'hot' : active ? 'dim' : 'idle',
-            delay: (toHops ?? 0) * 120,
+            delay: (toHops ?? 0) * HOP_MS,
             sweepKey: `${sweep.current}`,
           },
         };
