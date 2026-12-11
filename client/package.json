@@ -2,6 +2,9 @@
   "name": "servicemap-client",
   "version": "0.1.0",
   "private": true,
+  "engines": {
+    "node": ">=20.19"
+  },
   "type": "module",
   "description": "ServiceMap web client: metro map of services, blast radius and readiness",
   "scripts": {

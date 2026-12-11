@@ -6,12 +6,15 @@ import './styles/tokens.css';
 import './styles/app.css';
 import { ToastProvider } from './components/Toasts.jsx';
 import App from './App.jsx';
+import ErrorBoundary from './components/ErrorBoundary.jsx';
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <BrowserRouter>
       <ToastProvider>
-        <App />
+        <ErrorBoundary>
+          <App />
+        </ErrorBoundary>
       </ToastProvider>
     </BrowserRouter>
   </StrictMode>,

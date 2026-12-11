@@ -13,7 +13,7 @@ React + Vite web client for ServiceMap. It draws the service catalog as a metro 
 
 ## Run it
 
-You need Node 18+ and a MongoDB the server can reach (default `mongodb://127.0.0.1:27017/servicemap`, set `MONGODB_URI` in `server/.env` to change it). Run everything from the repository root:
+You need Node 20.19+ and a MongoDB the server can reach (default `mongodb://127.0.0.1:27017/servicemap`, set `MONGODB_URI` in `server/.env` to change it). Run everything from the repository root:
 
 ```sh
 npm --prefix server install

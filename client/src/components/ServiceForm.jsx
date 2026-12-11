@@ -64,6 +64,10 @@ function changedFields(initial, form) {
     if (key === 'slug') continue;
     if (JSON.stringify(after[key]) !== JSON.stringify(before[key])) changes[key] = after[key];
   }
+  // A field that was filled in and is now empty is cleared (null) on the server.
+  for (const key of Object.keys(before)) {
+    if (!(key in after)) changes[key] = null;
+  }
   return changes;
 }
 

@@ -4,7 +4,7 @@
 // KEEP IN SYNC: if a rule changes on the server, change it here too.
 
 export const RULES = [
-  { id: 'has-owner', description: 'Has an owner team', appliesTo: () => true },
+  { id: 'has-description', description: 'Has a description', appliesTo: () => true },
   { id: 'tier1-runbook', description: 'Tier 1 services have a runbook', appliesTo: (s) => s.tier === 1 },
   {
     id: 'tier1-oncall',

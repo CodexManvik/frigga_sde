@@ -8,7 +8,8 @@ export default defineConfig({
   server: {
     port: 5173,
     proxy: {
-      '/api': 'http://localhost:3000',
+      // API_URL lets Docker point the proxy at the api container.
+      '/api': process.env.API_URL || 'http://localhost:3000',
     },
   },
 });

@@ -770,7 +770,7 @@ a:hover {
   padding: var(--space-2) var(--space-4);
   background: var(--surface);
   border: 1px solid var(--line-200);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius);
   font-size: var(--text-sm);
 }
 .legend__item {
@@ -1345,4 +1345,34 @@ a:hover {
 .connect-form .cycle-error,
 .connect-form .form-actions {
   margin-top: 0;
+}
+
+.crash {
+  max-width: 520px;
+  margin: 12vh auto;
+  padding: var(--space-5);
+  display: grid;
+  gap: var(--space-3);
+  justify-items: start;
+}
+
+/* Narrow screens (small laptops, split windows): the map and its panel stack,
+   and readiness rows put the failed rules under the name. */
+@media (max-width: 960px) {
+  .map-page {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(420px, 62vh) auto;
+    height: auto;
+  }
+  .map-page > :last-child {
+    border-left: 0;
+    border-top: 1px solid var(--line-200);
+  }
+  .readiness-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--space-2) var(--space-4);
+  }
+  .readiness-row__failed {
+    grid-column: 1 / -1;
+  }
 }
