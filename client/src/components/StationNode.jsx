@@ -12,7 +12,7 @@ function StationNode({ data }) {
 
   return (
     <div className={`station station--${state}`} style={{ '--delay': `${(hops ?? 0) * HOP_MS}ms` }}>
-      <Handle type="target" position={Position.Left} isConnectable={false} className="station__handle" />
+      <Handle type="target" position={Position.Left} isConnectableStart={false} className="station__handle station__handle--in" />
       <svg className="station__mark" width={RING} height={RING} viewBox="0 0 32 32" aria-hidden="true">
         {state === 'selected' ? (
           <>
@@ -35,7 +35,13 @@ function StationNode({ data }) {
           <circle cx="16" cy="16" r="11" fill="var(--surface)" stroke={color} strokeWidth="5" />
         )}
       </svg>
-      <Handle type="source" position={Position.Right} isConnectable={false} className="station__handle" />
+      <Handle
+        type="source"
+        position={Position.Right}
+        isConnectableEnd={false}
+        className="station__handle station__handle--out"
+        title={`Drag to the service ${service.name} depends on`}
+      />
 
       <div className="station__label">
         {state === 'selected' && <span className="station__badge">Disrupted</span>}

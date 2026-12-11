@@ -24,6 +24,12 @@ export default function Legend() {
         </svg>
         Red disc = affected (number = hops)
       </span>
+      <span className="legend__item legend__item--hint">
+        <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true">
+          <circle cx="11" cy="11" r="5" fill="var(--surface)" stroke="var(--rail)" strokeWidth="2.5" />
+        </svg>
+        Drag a station's side dot onto another to add a dependency
+      </span>
     </div>
   );
 }

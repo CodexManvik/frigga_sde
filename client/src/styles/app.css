@@ -614,6 +614,37 @@ a:hover {
   border: 0;
   pointer-events: none;
 }
+/* Drag-to-connect: the right-hand dot appears on hover and starts a track. */
+.station__handle--out {
+  width: 12px;
+  height: 12px;
+  right: -8px;
+  border: 2.5px solid var(--rail);
+  border-radius: 50%;
+  background: var(--surface);
+  pointer-events: all;
+  cursor: crosshair;
+  transition: opacity 120ms ease;
+}
+.react-flow__node:hover .station__handle--out,
+.react-flow__node:focus-visible .station__handle--out {
+  opacity: 1;
+}
+.map-area--connecting .station__handle--out {
+  opacity: 0;
+}
+/* While dragging, every station accepts the drop near its left side. */
+.map-area--connecting .station__handle--in {
+  pointer-events: all;
+}
+.map-area--connecting .react-flow__handle.valid {
+  opacity: 1;
+  width: 12px;
+  height: 12px;
+  border: 2.5px solid var(--rail);
+  border-radius: 50%;
+  background: var(--rail);
+}
 .station__label {
   position: absolute;
   top: 38px;
@@ -1302,4 +1333,16 @@ a:hover {
 .map-area .react-flow {
   --xy-background-color: transparent;
   background: transparent;
+}
+
+.connect-form {
+  display: grid;
+  gap: var(--space-4);
+}
+.connect-form > p {
+  margin: 0;
+}
+.connect-form .cycle-error,
+.connect-form .form-actions {
+  margin-top: 0;
 }

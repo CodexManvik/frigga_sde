@@ -9,6 +9,7 @@ import StationNode, { RING } from '../components/StationNode.jsx';
 import RailEdge from '../components/RailEdge.jsx';
 import Legend from '../components/Legend.jsx';
 import DisruptionPanel from '../components/DisruptionPanel.jsx';
+import ConnectDialog from '../components/ConnectDialog.jsx';
 import { useToast } from '../components/Toasts.jsx';
 
 const nodeTypes = { station: StationNode };
@@ -72,6 +73,8 @@ export default function MapPage() {
   const [blast, setBlast] = useState({ status: 'idle', affected: [] });
   const [retryToken, setRetryToken] = useState(0);
   const sweep = useRef(0);
+  const [connecting, setConnecting] = useState(false);
+  const [pendingLink, setPendingLink] = useState(null); // { from, to }
 
   const loadGraph = useCallback(async () => {
     setGraph((g) => ({ ...g, status: 'loading' }));
@@ -124,6 +127,22 @@ export default function MapPage() {
     () => new Map(graph.services.map((s) => [s.slug, s])),
     [graph.services],
   );
+
+  const namesBySlug = useMemo(
+    () => new Map(graph.services.map((s) => [s.slug, s.name])),
+    [graph.services],
+  );
+
+  // Dragging from a station's right-hand dot to another station proposes
+  // "source depends on target". Self-links and existing tracks are refused
+  // while dragging; loops are refused by the server when saved.
+  const isValidConnection = useCallback(
+    (c) =>
+      c.source !== c.target &&
+      !graph.edges.some((e) => e.from === c.source && e.to === c.target),
+    [graph.edges],
+  );
+  const onConnect = useCallback((c) => setPendingLink({ from: c.source, to: c.target }), []);
 
   const positions = useMemo(() => layout(graph.services, graph.edges), [graph.services, graph.edges]);
 
@@ -210,7 +229,11 @@ export default function MapPage() {
 
   return (
     <div className="map-page">
-      <section className="map-area" aria-label="Service network map" onKeyDown={onKeyDown}>
+      <section
+        className={`map-area${connecting ? ' map-area--connecting' : ''}`}
+        aria-label="Service network map"
+        onKeyDown={onKeyDown}
+      >
         {graph.status === 'loading' && graph.services.length === 0 && <MapSkeleton />}
 
         {graph.status === 'error' && (
@@ -247,7 +270,13 @@ export default function MapPage() {
             onNodeClick={(_, node) => selectStation(node.id)}
             onPaneClick={() => setSelected(null)}
             nodesDraggable={false}
-            nodesConnectable={false}
+            nodesConnectable
+            isValidConnection={isValidConnection}
+            onConnect={onConnect}
+            onConnectStart={() => setConnecting(true)}
+            onConnectEnd={() => setConnecting(false)}
+            connectionRadius={36}
+            connectionLineStyle={{ stroke: 'var(--rail)', strokeWidth: 4, strokeDasharray: '6 6' }}
             elementsSelectable={false}
             nodesFocusable
             edgesFocusable={false}
@@ -263,6 +292,17 @@ export default function MapPage() {
           </ReactFlow>
         )}
       </section>
+
+      <ConnectDialog
+        pending={pendingLink}
+        namesBySlug={namesBySlug}
+        onClose={() => setPendingLink(null)}
+        onAdded={() => {
+          setPendingLink(null);
+          loadGraph();
+          setRetryToken((t) => t + 1);
+        }}
+      />
 
       <DisruptionPanel
         selected={selected ? servicesBySlug.get(selected) : null}
