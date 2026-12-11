@@ -1,3 +1,4 @@
+import { withGraphLock } from './graphLock.js';
 import { Dependency } from '../models/Dependency.js';
 import { Service } from '../models/Service.js';
 import { wouldCreateCycle } from '../graph/cycle.js';
@@ -34,11 +35,10 @@ async function findServiceOrThrow(slug, field) {
   return service;
 }
 
-// Adding an edge is check-then-insert: read the graph, look for a cycle, then
-// create. Two requests at once (a -> b and b -> a) could both pass the check.
-// Running adds one at a time closes that gap within this process. It does not
-// cover several server instances; that would need a Mongo transaction on a
-// replica set or a lock document.
+// Adding an edge is check-then-insert (read the graph, look for a cycle,
+// create), so two adds at once could both pass the check. Adds are queued
+// within this process to avoid needless contention, and every add holds the
+// graph lease (graphLock.js), which makes adds take turns across instances.
 let addQueue = Promise.resolve();
 function oneAtATime(task) {
   const run = addQueue.then(task, task);
@@ -47,7 +47,13 @@ function oneAtATime(task) {
 }
 
 export function addDependency(input) {
-  return oneAtATime(() => addDependencyNow(input));
+  return oneAtATime(() => addDependencyLocked(input));
+}
+
+// Exported for tests: the lease alone, without the in-process queue, which is
+// what two separate API instances would rely on.
+export function addDependencyLocked(input) {
+  return withGraphLock(() => addDependencyNow(input));
 }
 
 async function addDependencyNow({ from, to, type, critical }) {

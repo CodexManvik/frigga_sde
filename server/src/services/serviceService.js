@@ -1,6 +1,7 @@
 import { Service } from '../models/Service.js';
 import { Dependency } from '../models/Dependency.js';
 import { conflictError, notFoundError } from '../errors.js';
+import { withGraphLock } from './graphLock.js';
 
 // Escape user text so it is matched literally inside a RegExp.
 function escapeRegex(text) {
@@ -81,7 +82,13 @@ export async function updateService(slug, changes) {
 // Refuses to delete a service others depend on, unless force is true; then it
 // deletes every edge touching the service (both directions) and the service.
 // Its own outgoing edges never block deletion.
-export async function removeService(slug, { force = false } = {}) {
+// Holds the graph lease, so no dependency can be added to the service between
+// the dependents check and the delete.
+export function removeService(slug, options) {
+  return withGraphLock(() => removeServiceNow(slug, options));
+}
+
+async function removeServiceNow(slug, { force = false } = {}) {
   const service = await findBySlugOrThrow(slug);
 
   if (!force) {
@@ -103,8 +110,19 @@ export async function removeService(slug, { force = false } = {}) {
     }
   }
 
-  // No transaction (standalone MongoDB): edges go first, so a failure in
-  // between leaves a service with no edges rather than edges with no service.
+  // No transaction (standalone MongoDB): edges go first, so a crash in between
+  // leaves the service in place with no edges, and retrying the delete
+  // finishes it. Edges never point at a missing service; the startup sweep
+  // (removeOrphanEdges) cleans up any that older data or manual edits left.
   await Dependency.deleteMany({ $or: [{ from: service._id }, { to: service._id }] });
   await service.deleteOne();
+}
+
+// Deletes edges whose service no longer exists. Run once at startup.
+export async function removeOrphanEdges() {
+  const ids = await Service.distinct('_id');
+  const { deletedCount } = await Dependency.deleteMany({
+    $or: [{ from: { $nin: ids } }, { to: { $nin: ids } }],
+  });
+  return deletedCount;
 }
