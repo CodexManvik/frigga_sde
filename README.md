@@ -17,7 +17,7 @@ Built with MongoDB, Express, React and Node (MERN) for the Frigga Cloud Labs SDE
 | MERN application | MongoDB + Mongoose 9, Express 5, React 19 + Vite, Node 20.19+ ([server/](server), [client/](client)) |
 | Runs from the README | `docker compose up --build`, or four npm commands ([Run it](#run-it)) |
 | Code0 activities, and what was independently verified | [Five Code0 activities](#five-code0-activities), each with its commit, what was wrong, and how it was checked |
-| Tested | 84 server tests (92% line coverage) and 7 client tests; lint and tests run in [CI](.github/workflows/ci.yml) on every push |
+| Tested | 84 server tests (93% line coverage) and 7 client tests; lint and tests run in [CI](.github/workflows/ci.yml) on every push |
 | Correct under concurrency | Graph writes take a lease in MongoDB, so two API instances can't store a cycle ([ADR 001](docs/decisions/001-graph-writes-take-a-lease.md), [test](server/tests/graphLock.test.js)) |
 | Documented API | OpenAPI 3.1 generated from the validation schemas ([docs/openapi.json](docs/openapi.json), served at `/api/openapi.json`); a test fails if a route is undocumented |
 | Design decisions | [docs/decisions/](docs/decisions) (4 ADRs), [docs/SPEC.md](docs/SPEC.md) |
