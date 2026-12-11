@@ -5,7 +5,8 @@
 //   notifications, recommendations: no repository link
 //   checkout: depends critically on legacy-coupons, which is tier 3 and deprecated
 
-const gh = (slug) => `https://github.com/acme-shop/${slug}`;
+// Stand-in repository pages for the fictional services (docs/demo-services).
+const gh = (slug) => `https://github.com/CodexManvik/frigga_sde/tree/main/docs/demo-services/${slug}`;
 // Runbooks live in this repository (docs/runbooks), so the links open real pages.
 const rb = (slug) => `https://github.com/CodexManvik/frigga_sde/blob/main/docs/runbooks/${slug}.md`;
 
