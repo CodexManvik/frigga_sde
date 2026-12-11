@@ -13,6 +13,8 @@ services:
     environment:
       MONGODB_URI: mongodb://mongo:27017/servicemap
       PORT: "3000"
+      # Optional: API_KEY=... docker compose up makes changes need x-api-key.
+      API_KEY: ${API_KEY:-}
     ports:
       - "3000:3000"
     depends_on:
@@ -23,6 +25,7 @@ services:
     build: ./client
     environment:
       API_URL: http://api:3000
+      API_KEY: ${API_KEY:-}
     ports:
       - "5173:5173"
     depends_on:

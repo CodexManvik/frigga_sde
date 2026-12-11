@@ -1,4 +1,10 @@
-import { AppError, validationError, conflictError, internalError } from '../errors.js';
+import {
+  AppError,
+  validationError,
+  conflictError,
+  internalError,
+  payloadTooLargeError,
+} from '../errors.js';
 
 // Turn any thrown value into an AppError.
 function toAppError(err) {
@@ -7,6 +13,11 @@ function toAppError(err) {
   // express.json() could not parse the request body.
   if (err?.type === 'entity.parse.failed') {
     return validationError('Request body must be a JSON object; check the JSON syntax');
+  }
+
+  // express.json() refused a body over its size limit.
+  if (err?.type === 'entity.too.large') {
+    return payloadTooLargeError();
   }
 
   // Mongoose could not cast a value, e.g. a malformed ObjectId.
@@ -40,13 +51,12 @@ function toAppError(err) {
 }
 
 // The single error middleware. Express recognises it by its four arguments.
-// eslint-disable-next-line no-unused-vars
 export function errorHandler(err, req, res, next) {
   const appError = toAppError(err);
 
   // Unexpected errors are logged here and never sent to the client.
-  if (appError.status >= 500) {
-    console.error(err);
+  if (appError.code === 'INTERNAL') {
+    console.error(`[${req.id ?? '-'}]`, err);
   }
 
   res.status(appError.status).json({

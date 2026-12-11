@@ -23,5 +23,14 @@ export const conflictError = (message, details = []) =>
 export const cycleDetectedError = (message, details = []) =>
   new AppError('CYCLE_DETECTED', message, 409, details);
 
+export const unauthorizedError = (message = 'A valid x-api-key header is required for changes') =>
+  new AppError('UNAUTHORIZED', message, 401);
+
+export const tooManyRequestsError = (message = 'Too many changes; slow down and try again shortly') =>
+  new AppError('RATE_LIMITED', message, 429);
+
+export const payloadTooLargeError = (message = 'Request body is larger than 100kb') =>
+  new AppError('PAYLOAD_TOO_LARGE', message, 413);
+
 export const internalError = (message = 'Internal server error', details = []) =>
   new AppError('INTERNAL', message, 500, details);
