@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Panel, ReactFlow, useNodesInitialized, useReactFlow, useViewportStore } from '@xyflow/react';
 import dagre from '@dagrejs/dagre';
 import { getBlastRadius, getGraph } from '../api.js';
@@ -70,22 +70,22 @@ export default function MapPage() {
   const [selected, setSelected] = useState(null); // slug
   const [depth, setDepth] = useState(10);
   const [criticalOnly, setCriticalOnly] = useState(false);
-  const [blast, setBlast] = useState({ status: 'idle', affected: [] });
+  // The last blast-radius answer, tagged with the request it answers.
+  const [blast, setBlast] = useState({ key: null, status: 'idle', affected: [], slug: null, sweep: 0 });
   const [retryToken, setRetryToken] = useState(0);
-  const sweep = useRef(0);
   const [connecting, setConnecting] = useState(false);
   const [pendingLink, setPendingLink] = useState(null); // { from, to }
 
-  const loadGraph = useCallback(async () => {
-    setGraph((g) => ({ ...g, status: 'loading' }));
-    try {
-      const data = await getGraph();
-      setGraph({ status: 'ready', services: data.nodes, edges: data.edges });
-    } catch (err) {
-      setGraph({ status: 'error', services: [], edges: [], error: toSentence(err) });
-      toast.error(err);
-    }
-  }, [toast]);
+  const loadGraph = useCallback(
+    () =>
+      getGraph()
+        .then((data) => setGraph({ status: 'ready', services: data.nodes, edges: data.edges }))
+        .catch((err) => {
+          setGraph({ status: 'error', services: [], edges: [], error: toSentence(err) });
+          toast.error(err);
+        }),
+    [toast],
+  );
 
   useEffect(() => {
     loadGraph();
@@ -93,26 +93,30 @@ export default function MapPage() {
 
   // Re-fetch the blast radius whenever the station, depth or critical-only
   // changes. The previous request is aborted so a slow, stale answer can
-  // never overwrite a newer one.
+  // never overwrite a newer one. Loading is derived, not stored: while the
+  // latest answer is for an older request, the panel shows "loading".
+  const requestKey = selected ? `${selected}|${depth}|${criticalOnly}|${retryToken}` : null;
   useEffect(() => {
-    if (!selected) {
-      setBlast({ status: 'idle', affected: [], slug: null });
-      return undefined;
-    }
+    if (!requestKey) return undefined;
     const controller = new AbortController();
-    setBlast((b) => ({ ...b, status: 'loading' }));
     getBlastRadius(selected, { depth, criticalOnly }, { signal: controller.signal })
       .then((affected) => {
-        sweep.current += 1;
-        setBlast({ status: 'ready', affected, slug: selected });
+        // Each new answer replays the sweep animation (sweep is its key).
+        setBlast((b) => ({ key: requestKey, status: 'ready', affected, slug: selected, sweep: b.sweep + 1 }));
       })
       .catch((err) => {
         if (err.name === 'AbortError') return;
-        setBlast({ status: 'error', affected: [], slug: selected, error: toSentence(err) });
+        setBlast((b) => ({ ...b, key: requestKey, status: 'error', affected: [], slug: selected, error: toSentence(err) }));
         toast.error(err);
       });
     return () => controller.abort();
-  }, [selected, depth, criticalOnly, retryToken, toast]);
+  }, [requestKey, selected, depth, criticalOnly, toast]);
+
+  const blastView = !selected
+    ? { status: 'idle', affected: [] }
+    : blast.key === requestKey
+      ? blast
+      : { ...blast, status: 'loading' };
 
   // Escape clears the selection.
   useEffect(() => {
@@ -204,11 +208,11 @@ export default function MapPage() {
             critical: edge.critical,
             state: hot ? 'hot' : active ? 'dim' : 'idle',
             delay: (toHops ?? 0) * HOP_MS,
-            sweepKey: `${sweep.current}`,
+            sweepKey: `${blast.sweep}`,
           },
         };
       }),
-    [graph.edges, hopsBySlug, criticalOnly, active],
+    [graph.edges, hopsBySlug, criticalOnly, active, blast.sweep],
   );
 
   const selectStation = useCallback((slug) => {
@@ -241,7 +245,14 @@ export default function MapPage() {
             <div className="empty-state">
               <h2>The network map could not load</h2>
               <p>{graph.error}</p>
-              <button type="button" className="btn" onClick={loadGraph}>
+              <button
+                type="button"
+                className="btn"
+                onClick={() => {
+                  setGraph((g) => ({ ...g, status: 'loading' }));
+                  loadGraph();
+                }}
+              >
                 Try again
               </button>
             </div>
@@ -294,6 +305,7 @@ export default function MapPage() {
       </section>
 
       <ConnectDialog
+        key={pendingLink ? `${pendingLink.from}>${pendingLink.to}` : 'none'}
         pending={pendingLink}
         namesBySlug={namesBySlug}
         onClose={() => setPendingLink(null)}
@@ -307,7 +319,7 @@ export default function MapPage() {
       <DisruptionPanel
         selected={selected ? servicesBySlug.get(selected) : null}
         servicesBySlug={servicesBySlug}
-        blast={blast}
+        blast={blastView}
         depth={depth}
         criticalOnly={criticalOnly}
         onDepthChange={setDepth}

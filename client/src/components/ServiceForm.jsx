@@ -90,8 +90,8 @@ function splitErrors(err) {
 // next to each field, from details[].path.
 export default function ServiceForm({ service, onSaved, onCancel }) {
   const editing = Boolean(service);
-  const initial = useRef(toFormState(service));
-  const [form, setForm] = useState(initial.current);
+  const [initial] = useState(() => toFormState(service));
+  const [form, setForm] = useState(initial);
   const [fieldErrors, setFieldErrors] = useState({});
   const [summary, setSummary] = useState(null);
   const [saving, setSaving] = useState(false);
@@ -113,7 +113,7 @@ export default function ServiceForm({ service, onSaved, onCancel }) {
 
     let request;
     if (editing) {
-      const changes = changedFields(initial.current, form);
+      const changes = changedFields(initial, form);
       if (Object.keys(changes).length === 0) {
         setSummary({ text: 'Nothing has changed yet. Edit a field, then save.', items: [] });
         return;

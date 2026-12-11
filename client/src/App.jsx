@@ -1,4 +1,4 @@
-import { Link, Route, Routes } from 'react-router-dom';
+import { Link, Route, Routes, useParams } from 'react-router-dom';
 import Shell from './components/Shell.jsx';
 import MapPage from './pages/MapPage.jsx';
 import ServicesPage from './pages/ServicesPage.jsx';
@@ -24,10 +24,16 @@ export default function App() {
       <Routes>
         <Route path="/" element={<MapPage />} />
         <Route path="/services" element={<ServicesPage />} />
-        <Route path="/services/:slug" element={<ServiceDetailPage />} />
+        <Route path="/services/:slug" element={<ServiceDetailRoute />} />
         <Route path="/readiness" element={<ReadinessPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
     </Shell>
   );
+}
+
+// A new slug is a new page: keying by slug resets all of its state.
+function ServiceDetailRoute() {
+  const { slug } = useParams();
+  return <ServiceDetailPage key={slug} />;
 }

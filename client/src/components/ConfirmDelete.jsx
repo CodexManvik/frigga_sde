@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { deleteService } from '../api.js';
 import Dialog from './Dialog.jsx';
 import { useToast } from './Toasts.jsx';
@@ -11,9 +11,10 @@ export default function ConfirmDelete({ open, service, onClose, onDeleted }) {
   const [dependents, setDependents] = useState(null); // null until a 409
   const [busy, setBusy] = useState(false);
 
-  useEffect(() => {
-    if (open) setDependents(null);
-  }, [open]);
+  const close = () => {
+    setDependents(null);
+    onClose();
+  };
 
   async function run(force) {
     setBusy(true);
@@ -32,7 +33,7 @@ export default function ConfirmDelete({ open, service, onClose, onDeleted }) {
   }
 
   return (
-    <Dialog open={open} onClose={onClose} title={`Delete ${service.name}?`} width={520}>
+    <Dialog open={open} onClose={close} title={`Delete ${service.name}?`} width={520}>
       {dependents === null ? (
         <>
           <p>
@@ -40,7 +41,7 @@ export default function ConfirmDelete({ open, service, onClose, onDeleted }) {
             catalog. It cannot be undone.
           </p>
           <div className="form-actions">
-            <button type="button" className="btn" onClick={onClose}>
+            <button type="button" className="btn" onClick={close}>
               Cancel
             </button>
             <button type="button" className="btn btn--danger" onClick={() => run(false)} disabled={busy}>
@@ -68,7 +69,7 @@ export default function ConfirmDelete({ open, service, onClose, onDeleted }) {
             ))}
           </ol>
           <div className="form-actions">
-            <button type="button" className="btn" onClick={onClose}>
+            <button type="button" className="btn" onClick={close}>
               Keep {service.name}
             </button>
             <button type="button" className="btn btn--danger" onClick={() => run(true)} disabled={busy}>

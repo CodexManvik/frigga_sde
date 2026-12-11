@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import Dialog from './Dialog.jsx';
 import { CycleLoop } from './StripMap.jsx';
 import { addDependency } from '../api.js';
@@ -6,7 +6,8 @@ import { useToast } from './Toasts.jsx';
 
 // Opens after a track is dragged from one station to another on the map.
 // pending: { from, to } slugs, or null. The new track is saved only here,
-// so the server's cycle check runs before anything is drawn.
+// so the server's cycle check runs before anything is drawn. The map keys this
+// component by the pending link, so each drag starts with a fresh form.
 export default function ConnectDialog({ pending, namesBySlug, onClose, onAdded }) {
   const toast = useToast();
   const [type, setType] = useState('sync');
@@ -14,11 +15,6 @@ export default function ConnectDialog({ pending, namesBySlug, onClose, onAdded }
   const [saving, setSaving] = useState(false);
   const [cycle, setCycle] = useState(null);
 
-  useEffect(() => {
-    setType('sync');
-    setCritical(true);
-    setCycle(null);
-  }, [pending]);
 
   const fromName = pending ? namesBySlug.get(pending.from) ?? pending.from : '';
   const toName = pending ? namesBySlug.get(pending.to) ?? pending.to : '';

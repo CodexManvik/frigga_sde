@@ -20,11 +20,12 @@ jobs:
           cache: npm
           cache-dependency-path: server/package-lock.json
       - run: npm ci
+      - run: npm run lint
       # Tests start their own in-memory MongoDB, so no database service is needed.
-      - run: npm test
+      - run: npm test -- --coverage --coverageReporters=text-summary
 
   client:
-    name: Client build
+    name: Client lint, tests and build
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -37,4 +38,6 @@ jobs:
           cache: npm
           cache-dependency-path: client/package-lock.json
       - run: npm ci
+      - run: npm run lint
+      - run: npm test
       - run: npm run build
