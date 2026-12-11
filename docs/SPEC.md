@@ -108,7 +108,7 @@ Base path `/api`. Services are addressed by slug.
 ## Readiness rules (pure functions in `server/src/readiness/`)
 
 Each rule: `{ id, description, appliesTo(service), check(service, context) → boolean }`.
-1. `has-owner`: ownerTeam present (all tiers)
+1. `has-description`: description present (all tiers). (Was `has-owner`, dropped because ownerTeam is required, so it could never fail.)
 2. `tier1-runbook`: tier 1 must have runbookUrl
 3. `tier1-oncall`: tier 1 must have onCall
 4. `has-repo`: repoUrl present (all tiers)

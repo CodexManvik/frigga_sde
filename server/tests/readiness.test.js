@@ -13,6 +13,7 @@ const complete = {
   name: 'Payments',
   tier: 1,
   ownerTeam: 'payments',
+  description: 'Takes card and UPI payments',
   onCall: 'Riya',
   repoUrl: 'https://github.com/acme/payments',
   runbookUrl: 'https://runbooks.acme.dev/payments',
@@ -20,10 +21,11 @@ const complete = {
 };
 
 describe('readiness rules (unit)', () => {
-  test('has-owner applies to every tier and needs a non-blank ownerTeam', () => {
-    expect(rule('has-owner').appliesTo({ tier: 3 })).toBe(true);
-    expect(rule('has-owner').check({ ownerTeam: 'web' }, noDeps)).toBe(true);
-    expect(rule('has-owner').check({ ownerTeam: '  ' }, noDeps)).toBe(false);
+  test('has-description applies to every tier and needs a non-blank description', () => {
+    expect(rule('has-description').appliesTo({ tier: 3 })).toBe(true);
+    expect(rule('has-description').check({ description: 'Takes payments' }, noDeps)).toBe(true);
+    expect(rule('has-description').check({ description: '  ' }, noDeps)).toBe(false);
+    expect(rule('has-description').check({}, noDeps)).toBe(false);
   });
 
   test('tier1-runbook applies only to tier 1', () => {
@@ -67,8 +69,8 @@ describe('scorecard (unit)', () => {
   });
 
   test('a tier 3 service is scored only on the rules that apply to it', () => {
-    const card = scorecard({ slug: 'x', tier: 3, ownerTeam: 'a', lifecycle: 'experimental' }, noDeps);
-    expect(card.applicable).toBe(2); // has-owner, has-repo
+    const card = scorecard({ slug: 'x', tier: 3, ownerTeam: 'a', description: 'd', lifecycle: 'experimental' }, noDeps);
+    expect(card.applicable).toBe(2); // has-description, has-repo
     expect(card.failed.map((f) => f.id)).toEqual(['has-repo']);
     expect(card.score).toBe(0.5);
   });

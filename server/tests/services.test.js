@@ -76,6 +76,24 @@ describe('Services API (workflow 1)', () => {
     await request(app).get('/api/services/cart').expect(404);
   });
 
+  it('clears an optional field when PATCH sends null', async () => {
+    await createService({ ...checkout, runbookUrl: 'https://runbooks.example.com/checkout', onCall: 'Riya' }).expect(201);
+
+    const res = await request(app).patch('/api/services/checkout').send({ runbookUrl: null });
+    expect(res.status).toBe(200);
+    expect(res.body.runbookUrl).toBeUndefined();
+    expect(res.body.onCall).toBe('Riya');
+
+    const required = await request(app).patch('/api/services/checkout').send({ ownerTeam: null });
+    expect(required.status).toBe(400);
+  });
+
+  it('refuses an unknown list filter instead of ignoring it', async () => {
+    const res = await request(app).get('/api/services?teir=1');
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe('VALIDATION_ERROR');
+  });
+
   it('filters the list by tier', async () => {
     await createService(checkout).expect(201);
     await createService({ slug: 'search', name: 'Search', tier: 2, ownerTeam: 'discovery' }).expect(201);

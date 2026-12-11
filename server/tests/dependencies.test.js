@@ -258,3 +258,18 @@ describe('Deleting (workflow 3)', () => {
     expect(res.body.error.details).toEqual([{ path: 'id', message: 'must be a valid id' }]);
   });
 });
+
+describe('concurrent adds', () => {
+  it('lets only one of a -> b and b -> a through when both arrive at once', async () => {
+    await request(app).post('/api/services').send({ slug: 'alpha', name: 'Alpha', tier: 2, ownerTeam: 'x' }).expect(201);
+    await request(app).post('/api/services').send({ slug: 'beta', name: 'Beta', tier: 2, ownerTeam: 'x' }).expect(201);
+
+    const results = await Promise.all([
+      addDependency({ from: 'alpha', to: 'beta', type: 'sync' }),
+      addDependency({ from: 'beta', to: 'alpha', type: 'sync' }),
+    ]);
+
+    expect(results.map((r) => r.status).sort()).toEqual([201, 409]);
+    expect(await Dependency.countDocuments()).toBe(1);
+  });
+});

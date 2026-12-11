@@ -69,7 +69,10 @@ export async function createService(data) {
 
 export async function updateService(slug, changes) {
   const service = await findBySlugOrThrow(slug);
-  service.set(changes);
+  for (const [key, value] of Object.entries(changes)) {
+    // null means "clear this field"; setting undefined removes it on save.
+    service.set(key, value === null ? undefined : value);
+  }
   // save() runs every schema validator on the updated document.
   await service.save();
   return service;

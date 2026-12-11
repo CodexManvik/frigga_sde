@@ -6,7 +6,7 @@
   "description": "ServiceMap API: service catalog, dependency graph and blast radius",
   "main": "src/server.js",
   "engines": {
-    "node": ">=18"
+    "node": ">=20.19"
   },
   "scripts": {
     "start": "node src/server.js",

@@ -9,10 +9,10 @@ const isTier1 = (service) => service.tier === 1;
 
 export const RULES = [
   {
-    id: 'has-owner',
-    description: 'Has an owner team',
+    id: 'has-description',
+    description: 'Has a description',
     appliesTo: () => true,
-    check: (service) => present(service.ownerTeam),
+    check: (service) => present(service.description),
   },
   {
     id: 'tier1-runbook',

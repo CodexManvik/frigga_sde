@@ -34,7 +34,23 @@ async function findServiceOrThrow(slug, field) {
   return service;
 }
 
-export async function addDependency({ from, to, type, critical }) {
+// Adding an edge is check-then-insert: read the graph, look for a cycle, then
+// create. Two requests at once (a -> b and b -> a) could both pass the check.
+// Running adds one at a time closes that gap within this process. It does not
+// cover several server instances; that would need a Mongo transaction on a
+// replica set or a lock document.
+let addQueue = Promise.resolve();
+function oneAtATime(task) {
+  const run = addQueue.then(task, task);
+  addQueue = run.catch(() => {});
+  return run;
+}
+
+export function addDependency(input) {
+  return oneAtATime(() => addDependencyNow(input));
+}
+
+async function addDependencyNow({ from, to, type, critical }) {
   const fromService = await findServiceOrThrow(from, 'from');
   const toService = await findServiceOrThrow(to, 'to');
 

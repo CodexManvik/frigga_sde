@@ -6,7 +6,7 @@ function toAppError(err) {
 
   // express.json() could not parse the request body.
   if (err?.type === 'entity.parse.failed') {
-    return validationError('Request body is not valid JSON');
+    return validationError('Request body must be a JSON object; check the JSON syntax');
   }
 
   // Mongoose could not cast a value, e.g. a malformed ObjectId.
