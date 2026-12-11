@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { getScorecards, listServices } from '../api.js';
-import { ruleResults } from '../lib/rules.js';
+import { getDrift, getScorecards } from '../api.js';
+import DriftPanel from '../components/DriftPanel.jsx';
 import { toSentence } from '../lib/errors.js';
 import { TierGlyph } from '../components/Glyphs.jsx';
 import ReadinessBar from '../components/ReadinessBar.jsx';
@@ -26,22 +26,18 @@ export default function ReadinessPage() {
   const toast = useToast();
   const [state, setState] = useState({ status: 'loading', rows: [] });
 
-  const load = useCallback(async () => {
-    setState((s) => ({ ...s, status: 'loading' }));
-    try {
-      // Lifecycle is needed to know which rules apply (see lib/rules.js).
-      const [cards, services] = await Promise.all([getScorecards(), listServices()]);
-      const bySlug = new Map(services.map((s) => [s.slug, s]));
-      const rows = cards.map((card) => {
-        const service = bySlug.get(card.slug) ?? { tier: card.tier };
-        return { card, service, results: ruleResults(service, card) };
-      });
-      setState({ status: 'ready', rows });
-    } catch (err) {
-      setState({ status: 'error', rows: [], error: toSentence(err) });
-      toast.error(err);
-    }
-  }, [toast]);
+  const load = useCallback(
+    () =>
+      Promise.all([getScorecards(), getDrift().catch(() => null)])
+        .then(([cards, drift]) =>
+          setState({ status: 'ready', rows: cards.map((card) => ({ card, results: card.results })), drift }),
+        )
+        .catch((err) => {
+          setState({ status: 'error', rows: [], error: toSentence(err) });
+          toast.error(err);
+        }),
+    [toast],
+  );
 
   useEffect(() => {
     load();
@@ -76,13 +72,24 @@ export default function ReadinessPage() {
         </div>
       )}
 
+      {state.status === 'ready' && state.rows.length > 0 && (
+        <DriftPanel
+          drift={state.drift}
+          namesBySlug={new Map(state.rows.map(({ card }) => [card.slug, card.name]))}
+          onChanged={load}
+        />
+      )}
+
       {state.status === 'loading' && state.rows.length === 0 && <SkeletonRows />}
 
       {state.status === 'error' && (
         <div className="empty-state">
           <h2>Scorecards could not load</h2>
           <p>{state.error}</p>
-          <button type="button" className="btn" onClick={load}>
+          <button type="button" className="btn" onClick={() => {
+              setState((s) => ({ ...s, status: 'loading' }));
+              load();
+            }}>
             Try again
           </button>
         </div>

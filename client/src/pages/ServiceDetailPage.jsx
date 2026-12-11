@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { addDependency, getScorecard, getService, listServices, removeDependency } from '../api.js';
-import { ruleResults } from '../lib/rules.js';
 import { toSentence } from '../lib/errors.js';
 import { Lifecycle, TeamChip, TierGlyph } from '../components/Glyphs.jsx';
 import { CycleLoop, StripMap } from '../components/StripMap.jsx';
@@ -46,23 +45,24 @@ export default function ServiceDetailPage() {
   const [newDep, setNewDep] = useState({ to: '', type: 'sync', critical: true });
   const [adding, setAdding] = useState(false);
 
-  const load = useCallback(async () => {
-    try {
-      const [service, scorecard] = await Promise.all([getService(slug), getScorecard(slug)]);
-      setState({ status: 'ready', service, scorecard });
-    } catch (err) {
-      if (err.code === 'NOT_FOUND') setState({ status: 'missing' });
-      else {
-        setState({ status: 'error', error: toSentence(err) });
-        toast.error(err);
-      }
-    }
-  }, [slug, toast]);
+  const load = useCallback(
+    () =>
+      Promise.all([getService(slug), getScorecard(slug)])
+        .then(([service, scorecard]) => setState({ status: 'ready', service, scorecard }))
+        .catch((err) => {
+          if (err.code === 'NOT_FOUND') {
+            setState({ status: 'missing' });
+          } else {
+            setState({ status: 'error', error: toSentence(err) });
+            toast.error(err);
+          }
+        }),
+    [slug, toast],
+  );
 
+  // The route remounts this page for each slug (see App.jsx), so all local
+  // state starts fresh and the effect only has to load.
   useEffect(() => {
-    setState({ status: 'loading' });
-    setEditing(false);
-    setCycle(null);
     load();
   }, [load]);
 
@@ -97,7 +97,10 @@ export default function ServiceDetailPage() {
         <div className="empty-state">
           <h1>This service could not load</h1>
           <p>{state.error}</p>
-          <button type="button" className="btn" onClick={load}>
+          <button type="button" className="btn" onClick={() => {
+              setState({ status: 'loading' });
+              load();
+            }}>
             Try again
           </button>
         </div>
@@ -114,7 +117,7 @@ export default function ServiceDetailPage() {
   const alreadyDependsOn = new Set(service.dependsOn.map((d) => d.slug));
   const options = allServices.filter((s) => s.slug !== service.slug && !alreadyDependsOn.has(s.slug));
 
-  const results = ruleResults(service, scorecard);
+  const results = scorecard?.results ?? [];
   const applicable = results.filter((r) => r.status !== 'na');
   const notApplicable = results.filter((r) => r.status === 'na');
 

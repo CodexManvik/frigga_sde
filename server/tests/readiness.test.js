@@ -75,6 +75,19 @@ describe('scorecard (unit)', () => {
     expect(card.score).toBe(0.5);
   });
 
+  test('results lists every rule in order with pass, fail or na', () => {
+    const card = scorecard({ slug: 'x', tier: 3, ownerTeam: 'a', description: 'd', lifecycle: 'experimental' }, noDeps);
+    expect(card.results.map((r) => r.id)).toEqual(RULES.map((r) => r.id));
+    expect(Object.fromEntries(card.results.map((r) => [r.id, r.status]))).toEqual({
+      'has-description': 'pass',
+      'tier1-runbook': 'na',
+      'tier1-oncall': 'na',
+      'has-repo': 'fail',
+      'no-deprecated-deps': 'na',
+      'critical-dep-tier': 'na',
+    });
+  });
+
   test('failed rules carry id and description', () => {
     const { runbookUrl, ...noRunbook } = complete;
     const card = scorecard(noRunbook, noDeps);

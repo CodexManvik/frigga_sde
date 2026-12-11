@@ -3,7 +3,7 @@ const WORD = { pass: 'passes', fail: 'fails', na: 'does not apply' };
 
 // Six segments, one per readiness rule: green with a check for pass, amber
 // with a cross for fail, an empty outline when the rule does not apply.
-// results: [{ id, description, status }] from lib/rules.js ruleResults().
+// results: [{ id, description, status }], the scorecard API's `results`.
 export default function ReadinessBar({ results, compact = false }) {
   return (
     <ul className={`readiness-bar${compact ? ' readiness-bar--compact' : ''}`} aria-label="Readiness rules">

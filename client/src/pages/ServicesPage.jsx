@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { getScorecards, listServices } from '../api.js';
-import { ruleResults } from '../lib/rules.js';
 import { toSentence } from '../lib/errors.js';
 import { Lifecycle, TeamChip, TierGlyph } from '../components/Glyphs.jsx';
 import ReadinessBar from '../components/ReadinessBar.jsx';
@@ -45,15 +44,25 @@ export default function ServicesPage() {
   const q = params.get('q') ?? '';
 
   const [text, setText] = useState(q);
-  const [services, setServices] = useState({ status: 'loading', list: [] });
+  // Keep the search box in step with the URL (e.g. the top-bar search):
+  // adjust state while rendering instead of in an effect.
+  const [prevQ, setPrevQ] = useState(q);
+  if (q !== prevQ) {
+    setPrevQ(q);
+    setText(q);
+  }
+  const [reloadToken, setReloadToken] = useState(0);
+  const requestKey = `${tier}|${ownerTeam}|${q}|${reloadToken}`;
+  // The last answer, tagged with the request it answers. While a newer
+  // request is in flight the list shows as loading (keeping the old rows).
+  const [answer, setAnswer] = useState({ key: null, status: 'loading', list: [] });
+  const services = answer.key === requestKey ? answer : { ...answer, status: 'loading' };
   const [scorecards, setScorecards] = useState(new Map());
   const [teams, setTeams] = useState([]);
   const [totalCount, setTotalCount] = useState(null);
   const [sort, setSort] = useState({ key: 'name', dir: 'asc' });
   const [adding, setAdding] = useState(false);
 
-  // Keep the search box in step with the URL (e.g. the top-bar search).
-  useEffect(() => setText(q), [q]);
 
   const setFilter = useCallback(
     (key, value) => {
@@ -94,16 +103,15 @@ export default function ServicesPage() {
 
   const loadServices = useCallback(
     (signal) => {
-      setServices((s) => ({ ...s, status: 'loading' }));
       return listServices({ tier, ownerTeam, q }, { signal })
-        .then((list) => setServices({ status: 'ready', list }))
+        .then((list) => setAnswer({ key: requestKey, status: 'ready', list }))
         .catch((err) => {
           if (err.name === 'AbortError') return;
-          setServices({ status: 'error', list: [], error: toSentence(err) });
+          setAnswer({ key: requestKey, status: 'error', list: [], error: toSentence(err) });
           toast.error(err);
         });
     },
-    [tier, ownerTeam, q, toast],
+    [tier, ownerTeam, q, requestKey, toast],
   );
 
   useEffect(() => {
@@ -187,7 +195,7 @@ export default function ServicesPage() {
         <div className="empty-state">
           <h2>Services could not load</h2>
           <p>{services.error}</p>
-          <button type="button" className="btn" onClick={() => loadServices()}>
+          <button type="button" className="btn" onClick={() => setReloadToken((t) => t + 1)}>
             Try again
           </button>
         </div>
@@ -239,7 +247,7 @@ export default function ServicesPage() {
                   <td>
                     {service.card ? (
                       <span className="score-cell">
-                        <ReadinessBar results={ruleResults(service, service.card)} compact />
+                        <ReadinessBar results={service.card.results} compact />
                         <span>
                           {service.card.passed} of {service.card.applicable} pass
                         </span>
