@@ -11,49 +11,50 @@ Scope: the React client: Map (graph + blast radius, the home page), Services (ca
 
 Audience and job: an on-call engineer mid-incident needs "what else breaks, who owns it, where is the runbook" in seconds; a platform lead runs calm weekly readiness reviews. Evaluators are DevOps hiring reviewers watching a 90-second demo.
 
-Constraints: standard web controls only (buttons, tabs, inputs, selects, sortable tables, a slider, a toggle). WCAG 2.2 AA, colour never the only signal, keyboard-selectable graph nodes, reduced motion respected. No Frigga branding. API errors shown as sentences.
+Constraints: standard web controls only (buttons, tabs, inputs, selects, sortable tables, a slider, a checkbox). WCAG 2.2 AA, colour never the only signal, keyboard-selectable graph nodes, reduced motion respected. No Frigga branding. API errors shown as sentences.
 
 ## Direction contract
 
-THESIS: A failure is triaged, not just highlighted. Clicking a service tags every affected service like a casualty tag (immediate, delayed, minor) and lists them as a triage board of who to call. This refuses the category default: a grey dashboard with a red glow on the clicked node.
+THESIS: The service graph is a metro map. Services are stations, dependencies are track, and a failure is a disruption that runs along the line to every station it reaches. This refuses the category default: boxes on a dotted canvas with a red outline on the clicked node.
 
-OWN-WORLD: Deep ink-slate ground for night use. A manila card-stock rail is the shell. Triage strips (immediate red, delayed amber, minor green, expectant black for deprecated) are the only saturated colour. Perforated tear lines and stamped condensed numerals mark tags. All neutrals come from one nine-step ink ramp.
+OWN-WORLD: A near-white ground (#F7F8FA) and a dark navy shell rail (#1B2430). Each owner team is a line colour, used on station rings and catalog chips. Track is drawn orthogonal with rounded joins. Disruption red (#E5243B) is the only alarm colour and appears only on disrupted track and stations. Type is Overpass, a road-signage face.
 
-STORY: The engineer sees the whole map, clicks the failing service, and immediately reads the affected set ranked by hops, each with owner, on-call and runbook. They narrow it with depth and critical-only and open a runbook. The lead switches to Readiness and fixes failing tier-1 services.
+STORY: The engineer sees the whole network, clicks the failing station and watches the disruption run down the line. The panel reads like a station list of affected stops in hop order, each with owner, on-call and runbook. They narrow it with depth and critical-only. The lead uses Readiness to find tier-1 stations missing a runbook or on-call contact.
 
-FIRST VIEWPORT: Left, a manila rail (220px) with Map / Services / Readiness and the product name. Top bar: search and "Add service". Centre, the dependency map fills the work area. Right, a 360px triage panel: an empty state inviting a click, then the triage list. Depth slider and critical-only toggle sit at the panel's head. The primary action is clicking a node.
+FIRST VIEWPORT: Left, a 72px navy icon rail (Map / Services / Readiness) with the roundel mark. Top bar: product name, a pill search box and an "Add service" pill button. Centre, the network map fills the work area. Right, a 360px disruption panel: an empty state ("Click a station to see what it takes down"), then a vertical red line with the stops. Depth slider and critical-only checkbox sit under the panel title. The primary action is clicking a station.
 
-FORM: Triage-tag world (emergency triage cards), candidate 3 of 7 on my ordered list; seed:bf187437ca3cdad9.
+FORM: Metro / transit network diagram, the owner's choice from four previews (A triage, B wayfinding, C transit, D standard). Rolled seed for this round: seed:bf187437ca3cdad9; the user chose a grounded card over the assigned one.
 
-SIGNATURE INTERACTION: Selecting a node marks it with a black perforated "failed" tag. Affected nodes get a left tear-strip coloured by hops (1 = immediate red, 2 = delayed amber, 3+ = minor green) carrying the hop number in stamped condensed numerals. Unaffected nodes and edges fade to 30%, and affected edges thicken. One orchestrated ripple: strips tear in outward by hop, 80ms per hop. With reduced motion they appear instantly.
+SIGNATURE INTERACTION: Selecting a station turns it into a navy dot inside a red ring, labelled "Disrupted". Affected stations become filled red discs carrying their hop number. Affected track turns red and thicker (6px to 8px). Everything else greys to 40%. Non-critical track is dotted, which visibly shows where the disruption stops. One orchestrated sweep: the red runs outward hop by hop (stroke-dashoffset, 120ms per hop). With reduced motion it appears instantly. Tier-1 services are drawn as interchange stations (a double ring), which makes criticality readable at a glance.
 
 FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance
 
-## Raises from the dealt challengers (all declined)
-
-- Raise from the darkroom exposure record (declined: reads as photography, not operations): every neutral snaps to one fixed nine-step ink ramp, with no ad-hoc greys.
-- Raise from airport yellow wayfinding (declined: wayfinding grammar fights a working map): one message per line in every panel, and the triage panel sets the hop count at monumental scale (about 40px condensed numerals) so it reads at a glance.
-- Raise from the pocket airline timetable (declined: its single-size rule and rake would hurt scanability): tables keep strict column rhythm with tabular numerals, and rank is carried mainly by weight and case rather than many sizes.
-- Also declined: the boxed-software manual (wrong era and tone for incident work), the Crouwel grid specimen (a poster grammar, not a tool) and the character goods catalog (wrong audience).
-
 ## Build notes for the implementing agent
 
-Tokens (CSS custom properties; the only colours allowed):
-- Ink ramp: ink-950 #0F1A22, ink-900 #15232D, ink-800 #1C2E3A, ink-700 #274050, ink-600 #3A5566, ink-500 #557083, ink-400 #7A93A4, ink-300 #A9BCC8, ink-100 #E3EAEF.
-- Manila (shell rail and tag stock): manila-300 #E8D7A6, manila-500 #CDB26E, manila-ink #3B2F14 (text on manila).
-- Triage: immediate #D7263D, delayed #F2A541, minor #3FA46A, expectant #0B0F12 with a white #F5F7F8 label. Use them only for impact, failure and readiness state, never for decoration.
-- Focus ring: 2px manila-300 with a 2px ink-950 offset.
+Colour tokens (CSS custom properties; the only colours allowed):
+- Neutrals: ground #F7F8FA, surface #FFFFFF, line-200 #DDE1E6, line-300 #C4CAD2, muted #5C6670, ink #1B2430, rail-hover #2C3846.
+- Disruption red #E5243B (alarm only). Link blue #0077C8. Readiness pass green #1E8E3E, warn amber #E08A00.
+- Team line colours, assigned by a stable hash of the team name, from this palette: #6B4FA0, #0077C8, #00A19A, #8A9A5B, #E5007D, #A0522D, #F08A00, #5C6670, #2E7D32.
 
 Type:
-- UI text: "Atkinson Hyperlegible" 400/700 (Google Fonts), base 15px/1.5.
-- Tag numerals, hop counts and tier badges: "Barlow Condensed" 600, tabular numerals.
-- Slugs and URLs only: "JetBrains Mono" 13px.
-- Sentence case everywhere; no all-caps eyebrow labels.
+- Overpass (Google Fonts) 400/600/800 for all UI, base 15px/1.45.
+- Hop numbers inside red discs use 800 weight.
+- JetBrains Mono 13px only for slugs and URLs.
+- Sentence case everywhere; no all-caps labels.
 
-Components:
-- Tables: sortable headers and tabular numerals.
-- Tier badge: a small tag shape with a punched hole, numerals 1/2/3.
-- Readiness score: a bar of six segments, one per rule; failed rules are amber with their names listed.
-- Toasts for API outcomes. The cycle error shows the path as `checkout → payments → ledger → checkout`, with a "Remove an edge in this loop" hint.
-- Empty states say what to do: "Click a service on the map to see what it takes down with it."
-- Graph: @xyflow/react with a left-to-right auto layout (dagre) and custom nodes showing name, tier tag and owner team. Nodes are keyboard-focusable, and Enter selects.
+Map (@xyflow/react):
+- Dagre left-to-right layout, with consumers on the left and providers on the right.
+- Custom station node: a ring in the team colour, a name in 800 weight and the team name below it.
+- Smoothstep edges at 6px. Grey (#D5DAE0) normally, red at 8px when affected. Non-critical edges are dotted.
+- Nodes are focusable; Enter or Space selects a station and Escape clears it.
+- A legend chip at the bottom left explains: interchange = tier 1, dotted = non-critical, red disc = affected (number = hops).
+
+Pages:
+- **Services:** a sortable table with a team line chip, a tier shown as station glyph (interchange for tier 1), lifecycle, readiness score and a filter bar.
+- **Service detail:** a horizontal strip map. Dependents are stops on the left, this service is the centre station, and dependencies are stops on the right. Below it sit the owner, on-call, repo and runbook, plus the readiness checklist.
+- **Readiness:** each service gets a row of six segments, one per rule, green for pass and amber for fail. Failed rule names are listed in words. A summary row at the top shows how many tier-1 services fail.
+
+Errors and states:
+- A cycle error is drawn as a loop of stations: `checkout → payments → ledger → checkout`, with the hint "Remove one dependency in this loop".
+- Deleting a service that has dependents shows them as a list of stops, with a "Delete anyway" option.
+- Toasts report API outcomes. Loading uses skeleton stations, not spinners.
