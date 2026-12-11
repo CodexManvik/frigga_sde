@@ -51,3 +51,13 @@ export const DEPENDENCIES = [
   ['payments', 'fraud-check', 'sync', true],
   ['catalog', 'inventory', 'async', false],
 ];
+
+// Demo traffic for drift detection. Every declared dependency shows up in
+// traces except one, and two calls happen that nobody put on the map:
+//   stale:      catalog -> inventory (declared, no traffic in the window)
+//   undeclared: orders -> inventory, fraud-check -> ledger
+export const QUIET_DEPENDENCIES = [['catalog', 'inventory']];
+export const UNDECLARED_CALLS = [
+  ['orders', 'inventory'],
+  ['fraud-check', 'ledger'],
+];

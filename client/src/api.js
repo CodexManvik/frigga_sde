@@ -92,3 +92,5 @@ export const getScorecard = (slug, opts) =>
   request('GET', `/services/${enc(slug)}/scorecard`, undefined, opts);
 
 export const getScorecards = (opts) => request('GET', '/scorecards', undefined, opts);
+
+export const getDrift = (opts) => request('GET', '/drift', undefined, opts);
