@@ -1,0 +1,29 @@
+# One command demo: MongoDB, the API (seeded with the demo platform) and the
+# client. Open http://localhost:5173 once all three are up.
+services:
+  mongo:
+    image: mongo:7
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.runCommand({ ping: 1 })"]
+      interval: 5s
+      retries: 20
+
+  api:
+    build: ./server
+    environment:
+      MONGODB_URI: mongodb://mongo:27017/servicemap
+      PORT: "3000"
+    ports:
+      - "3000:3000"
+    depends_on:
+      mongo:
+        condition: service_healthy
+
+  web:
+    build: ./client
+    environment:
+      API_URL: http://api:3000
+    ports:
+      - "5173:5173"
+    depends_on:
+      - api
