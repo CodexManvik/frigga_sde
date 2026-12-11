@@ -14,3 +14,5 @@ When `API_KEY` is set, `POST`, `PATCH` and `DELETE` need a matching `x-api-key` 
 
 - One shared key gives no per-person identity. The next steps are SSO (OIDC) for people, scoped tokens for automation such as trace ingestion, and an audit log of who changed what.
 - The key is off by default, so the demo works without setup.
+- **The proxy writes on behalf of every UI user.** The key keeps scripts and direct callers out; it does not stop someone who can open the UI. Exposing the UI beyond a trusted network needs real sign-in first.
+- The rate limit runs before the key check, so wrong-key guesses are limited too. The API trusts `X-Forwarded-For` only from private-network hops (`TRUST_PROXY`), which is how it sees the real client behind the proxy. A caller on that private network could still set the header itself.

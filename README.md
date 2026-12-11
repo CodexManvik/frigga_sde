@@ -48,7 +48,7 @@ The same category of tool is sold as Backstage, OpsLevel and Cortex. ServiceMap'
 - **Readiness scorecards.** Six rules: has a description, has a repo, tier-1 services have a runbook and an on-call contact, production services don't depend on deprecated ones, and tier-1 services have no critical dependency on a tier-3 service. The Readiness page sorts services worst first.
 - **Drift detection.** Send spans (OpenTelemetry-shaped) to `POST /api/traces`. ServiceMap compares the calls it sees with the map, and lists the calls the map is missing (which a blast radius would miss) and the dependencies nobody calls any more. One click puts a missing call on the map, through the usual cycle check. See [ADR 003](docs/decisions/003-drift-from-traces.md).
 - **Drag to connect.** Drag from a station's side dot onto another station to add a dependency. It goes through the same cycle check.
-- **Safe to run shared.** Graph writes take a lease across instances. An optional write key is added by the client's proxy, so it never reaches the browser. Changes are rate-limited, responses carry security headers, request ids tie errors to log lines, and the server shuts down gracefully and sweeps orphaned edges at startup.
+- **Safe to run shared.** Graph writes take a lease across instances. An optional write key is added by the client's proxy, so it never reaches the browser; it gates direct API access, while anyone who can open the UI can still make changes (see [ADR 004](docs/decisions/004-writes-need-a-key-reads-stay-open.md)). Changes are rate-limited per client address, including attempts with a wrong key, responses carry security headers, request ids tie errors to log lines, and the server shuts down gracefully and sweeps orphaned edges at startup.
 - **Accessible.** You can tab to any station and press Enter to select it, and Escape clears the selection. Under `prefers-reduced-motion`, the sweep shows its end state at once. Colour is never the only signal: affected stations also show their hop number.
 
 | Map | Readiness | Service detail |
@@ -65,7 +65,7 @@ The same category of tool is sold as Backstage, OpsLevel and Cortex. ServiceMap'
 docker compose up --build
 ```
 
-Open <http://localhost:5173>. This starts MongoDB 7 and the API, loads the demo platform (15 services, 20 dependencies, a week of sample traffic), and serves the client. To require a key for changes, run `API_KEY=some-secret docker compose up --build`.
+Open <http://localhost:5173>. This starts MongoDB 7 and the API, loads the demo platform (15 services, 20 dependencies and sample traffic) on first start only, keeps the data in a volume across restarts, and serves the client. To require a key for changes, run `API_KEY=some-secret docker compose up --build`.
 
 ### Option B: local
 
@@ -182,7 +182,7 @@ These went back to the Code0 team as product findings, with reproduction steps a
 
 | Limit | What's in place now | What would come next |
 |---|---|---|
-| Graph writes are check-then-act | A MongoDB lease serialises adds and deletes across every API instance, works on standalone MongoDB, recovers from a crashed holder, and is tested with the in-process queue bypassed ([ADR 001](docs/decisions/001-graph-writes-take-a-lease.md)) | On a replica set, transactions with write-conflict retry |
+| Graph writes are check-then-act | A MongoDB lease serialises dependency adds and service deletes across every API instance (removing a single edge can't create a cycle, so it skips the lease), works on standalone MongoDB, recovers from a crashed holder, and is tested with the in-process queue bypassed ([ADR 001](docs/decisions/001-graph-writes-take-a-lease.md)) | On a replica set, transactions with write-conflict retry |
 | Force delete is two writes | It holds the lease, deletes edges before the service (so a crash leaves a retryable delete, never edges to nowhere), and an orphan sweep runs at startup | One transaction on a replica set |
 | One shared key, no user identity | Writes can require `x-api-key`, added server-side by the client proxy; reads stay open; changes are rate-limited ([ADR 004](docs/decisions/004-writes-need-a-key-reads-stay-open.md)) | SSO for people, scoped tokens for automation, an audit log |
 | The map is entered by hand | Drift detection against trace data, with one-click fixes ([ADR 003](docs/decisions/003-drift-from-traces.md)) | Pair spans across batches by `traceId`, and ingest straight from an OpenTelemetry collector |

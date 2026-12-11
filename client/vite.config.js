@@ -13,6 +13,8 @@ export default defineConfig({
       // the key is never compiled into the browser bundle.
       '/api': {
         target: process.env.API_URL || 'http://localhost:3000',
+        // Forward the browser's address so the API rate-limits per user.
+        xfwd: true,
         headers: process.env.API_KEY ? { 'x-api-key': process.env.API_KEY } : {},
       },
     },

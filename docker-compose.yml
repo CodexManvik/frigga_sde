@@ -7,6 +7,8 @@ services:
       test: ["CMD", "mongosh", "--quiet", "--eval", "db.runCommand({ ping: 1 })"]
       interval: 5s
       retries: 20
+    volumes:
+      - mongo-data:/data/db
 
   api:
     build: ./server
@@ -17,6 +19,10 @@ services:
       API_KEY: ${API_KEY:-}
     ports:
       - "3000:3000"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3000/api/health"]
+      interval: 5s
+      retries: 20
     depends_on:
       mongo:
         condition: service_healthy
@@ -29,4 +35,8 @@ services:
     ports:
       - "5173:5173"
     depends_on:
-      - api
+      api:
+        condition: service_healthy
+
+volumes:
+  mongo-data:

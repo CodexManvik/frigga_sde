@@ -14,6 +14,14 @@ describe('GET /api/health', () => {
     const res = await request(app).get('/api/health');
 
     expect(res.status).toBe(200);
-    expect(res.body).toEqual({ status: 'ok' });
+    expect(res.body).toEqual({ status: 'ok', database: 'up' });
+  });
+
+  it('returns 503 when the database is not connected', async () => {
+    await disconnect();
+    const res = await request(app).get('/api/health');
+    expect(res.status).toBe(503);
+    expect(res.body.database).toBe('down');
+    await connect();
   });
 });

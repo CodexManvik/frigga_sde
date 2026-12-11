@@ -9,6 +9,8 @@ const config = {
   apiKey: process.env.API_KEY || '',
   // Changes allowed per client IP per minute. 0 turns the limit off.
   writeRateLimit: Number(process.env.WRITE_RATE_LIMIT ?? 120),
+  // Which proxy hops to trust for the client address (Express 'trust proxy').
+  trustProxy: process.env.TRUST_PROXY || 'loopback, linklocal, uniquelocal',
   logRequests: process.env.NODE_ENV !== 'test',
 };
 

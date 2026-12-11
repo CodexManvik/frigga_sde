@@ -41,3 +41,21 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build
+
+  compose:
+    name: Docker compose smoke test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      # --wait blocks until every healthcheck passes (mongo, then the API).
+      - run: docker compose up --build -d --wait
+      - run: curl -fsS http://localhost:3000/api/health
+      # Through the client's proxy, so the whole path works.
+      - run: curl -fsS http://localhost:5173/api/services | head -c 300
+      # A restart must keep the catalog (the seed runs only on an empty database).
+      - run: |
+          docker compose restart api
+          docker compose up -d --wait
+          test "$(curl -fsS http://localhost:3000/api/services | grep -o '"slug"' | wc -l)" -ge 15
+      - if: failure()
+        run: docker compose logs

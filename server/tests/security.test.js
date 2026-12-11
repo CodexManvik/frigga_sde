@@ -29,6 +29,14 @@ describe('write key', () => {
 });
 
 describe('write rate limit', () => {
+  it('also limits attempts with a wrong key', async () => {
+    const app = createApp({ apiKey: 'secret-key', writeRateLimit: 2, logRequests: false });
+    await request(app).post('/api/services').set('x-api-key', 'guess-1').send(service).expect(401);
+    await request(app).post('/api/services').set('x-api-key', 'guess-2').send(service).expect(401);
+    await request(app).post('/api/services').set('x-api-key', 'guess-3').send(service).expect(429);
+  });
+
+
   it('answers 429 RATE_LIMITED past the limit and never limits reads', async () => {
     const app = createApp({ apiKey: '', writeRateLimit: 2, logRequests: false });
     await request(app).delete('/api/services/nope').expect(404);

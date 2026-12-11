@@ -11,16 +11,20 @@ import { errorHandler } from './middleware/errorHandler.js';
 // so tests can use it directly with Supertest. Options override config.
 export function createApp({
   apiKey = config.apiKey,
+  trustProxy = config.trustProxy,
   writeRateLimit = config.logRequests ? config.writeRateLimit : 0,
   logRequests = config.logRequests,
 } = {}) {
   const app = express();
 
   app.disable('x-powered-by');
+  // The client's proxy sits in front of the API, so the rate limit needs the
+  // forwarded client address. Only private-network hops are trusted by default.
+  app.set('trust proxy', trustProxy);
   app.use(helmet());
   app.use(requestId({ log: logRequests }));
   app.use(express.json({ limit: '100kb' }));
-  app.use('/api', requireWriteKey(apiKey), limitWrites(writeRateLimit), apiRoutes);
+  app.use('/api', limitWrites(writeRateLimit), requireWriteKey(apiKey), apiRoutes);
   app.use(notFound);
   app.use(errorHandler);
 

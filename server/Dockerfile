@@ -4,6 +4,7 @@ COPY package.json package-lock.json ./
 RUN npm ci --omit=dev
 COPY src ./src
 COPY scripts ./scripts
+USER node
 EXPOSE 3000
-# Load the demo platform, then serve. The seed replaces existing data.
-CMD ["sh", "-c", "node scripts/seed.js && node src/server.js"]
+# Load the demo platform on first start only, then serve.
+CMD ["sh", "-c", "node scripts/seed.js --if-empty && node src/server.js"]

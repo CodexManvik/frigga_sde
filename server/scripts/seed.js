@@ -1,5 +1,7 @@
 // Replaces all services, dependencies and observed traffic with the demo data.
 // Usage: npm run seed   (uses MONGODB_URI from .env)
+//        node scripts/seed.js --if-empty   (skips when services already exist;
+//        the Docker image uses this so a restart never wipes the catalog)
 import mongoose from 'mongoose';
 import { fileURLToPath } from 'node:url';
 import config from '../src/config.js';
@@ -59,10 +61,14 @@ export async function seed() {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   try {
     await mongoose.connect(config.mongodbUri);
-    const counts = await seed();
-    console.log(
-      `Seeded ${counts.services} services, ${counts.dependencies} dependencies and traffic for ${counts.calls} calls.`,
-    );
+    if (process.argv.includes('--if-empty') && (await Service.estimatedDocumentCount()) > 0) {
+      console.log('Catalog already has data; skipping the seed.');
+    } else {
+      const counts = await seed();
+      console.log(
+        `Seeded ${counts.services} services, ${counts.dependencies} dependencies and traffic for ${counts.calls} calls.`,
+      );
+    }
   } catch (err) {
     console.error('Seed failed:', err.message);
     process.exitCode = 1;
