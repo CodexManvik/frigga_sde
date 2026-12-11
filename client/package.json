@@ -1,0 +1,23 @@
+{
+  "name": "servicemap-client",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "ServiceMap web client: metro map of services, blast radius and readiness",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@dagrejs/dagre": "^3.1.4",
+    "@xyflow/react": "^13.1.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router-dom": "^7.18.7"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^6.3.1",
+    "vite": "^8.4.2"
+  }
+}

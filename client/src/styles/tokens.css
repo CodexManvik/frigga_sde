@@ -1,0 +1,60 @@
+/* Design tokens from .impeccable/surfaces/client-src-app-jsx.md.
+   These are the only colours the app may use. */
+:root {
+  /* Neutrals */
+  --ground: #f7f8fa;
+  --surface: #ffffff;
+  --line-200: #dde1e6;
+  --line-300: #c4cad2;
+  --muted: #5c6670;
+  --ink: #1b2430;
+  --rail: #1b2430;
+  --rail-hover: #2c3846;
+
+  /* Signal colours */
+  --red: #e5243b; /* disruption: alarm only */
+  --link: #0077c8;
+  --pass: #1e8e3e;
+  --warn: #e08a00;
+
+  /* Map track (named in the brief's map section) */
+  --track: #d5dae0;
+
+  /* Team line colours, picked by a stable hash of the team name */
+  --team-0: #6b4fa0;
+  --team-1: #0077c8;
+  --team-2: #00a19a;
+  --team-3: #8a9a5b;
+  --team-4: #e5007d;
+  --team-5: #a0522d;
+  --team-6: #f08a00;
+  --team-7: #5c6670;
+  --team-8: #2e7d32;
+
+  /* Type */
+  --font-ui: 'Overpass', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'Cascadia Code', Consolas, monospace;
+  --text-base: 15px;
+  --text-sm: 13px;
+  --text-lg: 18px;
+  --text-xl: 24px;
+  --leading: 1.45;
+
+  /* Space and shape */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --radius: 8px;
+  --radius-pill: 999px;
+  --rail-width: 72px;
+  --panel-width: 360px;
+  --topbar-height: 64px;
+
+  /* Map */
+  --track-width: 6px;
+  --track-width-hot: 8px;
+  --hop-ms: 120ms;
+}
