@@ -6,7 +6,8 @@
 //   checkout: depends critically on legacy-coupons, which is tier 3 and deprecated
 
 const gh = (slug) => `https://github.com/acme-shop/${slug}`;
-const rb = (slug) => `https://runbooks.acme-shop.dev/${slug}`;
+// Runbooks live in this repository (docs/runbooks), so the links open real pages.
+const rb = (slug) => `https://github.com/CodexManvik/frigga_sde/blob/main/docs/runbooks/${slug}.md`;
 
 export const SERVICES = [
   { slug: 'gateway', name: 'Edge gateway', tier: 1, ownerTeam: 'platform', onCall: 'Arjun Rao', repoUrl: gh('gateway'), runbookUrl: rb('gateway'), description: 'Public entry point. TLS, routing and rate limits.', tags: ['edge'] },
