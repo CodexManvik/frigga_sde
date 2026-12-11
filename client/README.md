@@ -38,16 +38,21 @@ If the API is not running, the client says so in a message rather than failing s
 ## How it is put together
 
 - `src/api.js`: the only code that calls the API. A non-2xx response throws an `ApiError` carrying the API's `code`, `message` and `details`; components show those as sentences, never raw JSON.
-- `src/components/`: `Shell` (rail and top bar), `StationNode`, `RailEdge`, `Legend`, `DisruptionPanel`, `StripMap` (also draws a refused cycle as a loop), `ReadinessBar`, `Toasts`, `ServiceForm`, `ConfirmDelete`, plus `Dialog` and small shared `Glyphs`.
+- `src/components/`: `Shell` (rail and top bar), `StationNode`, `RailEdge`, `Legend`, `DisruptionPanel`, `StripMap` (also draws a refused cycle as a loop), `ReadinessBar`, `DriftPanel`, `ConnectDialog`, `ErrorBoundary`, `Toasts`, `ServiceForm`, `ConfirmDelete`, plus `Dialog` and small shared `Glyphs`.
 - `src/pages/`: one file per route.
 - `src/styles/tokens.css`: the only colours, fonts and sizes the app uses, taken from the design brief (`.impeccable/surfaces/client-src-app-jsx.md`).
 - Map layout uses `@dagrejs/dagre`; the map itself is `@xyflow/react`.
 
 Accessibility: stations are keyboard-focusable, status never relies on colour alone (hop numbers, words and glyphs go with red, green and amber), and with `prefers-reduced-motion` the disruption sweep and skeleton pulse are switched off.
 
+## Tests and lint
+
+```bash
+npm test        # Vitest + Testing Library: helpers, ReadinessBar, ErrorBoundary, ConnectDialog
+npm run lint    # ESLint with the React Hooks rules
+```
+
 ## Known limitations
 
-- **Readiness rules are mirrored in the client.** `/api/scorecards` returns only the failed rules and counts, so `src/lib/rules.js` repeats which of the six rules apply to a service (by tier and lifecycle) to draw pass / fail / not-applicable segments. If a rule changes in `server/src/readiness/rules.js`, change it here too.
-- **The edit form cannot clear a field.** It sends only changed fields, and leaves out empty optional ones because the API rejects an empty URL. You can add or change a runbook, on-call or repo link, but not remove one from the UI.
 - **Fonts** (Overpass, JetBrains Mono) load from Google Fonts. Offline, the app falls back to system fonts.
-- No automated client tests; the server has the test suite.
+- **The production bundle is one chunk of about 500 kB**, mostly React Flow and dagre. Splitting the map route out would speed up first load of the other pages.

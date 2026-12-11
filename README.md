@@ -1,5 +1,7 @@
 # ServiceMap
 
+[![CI](https://github.com/CodexManvik/frigga_sde/actions/workflows/ci.yml/badge.svg)](https://github.com/CodexManvik/frigga_sde/actions/workflows/ci.yml)
+
 **When a service goes down, ServiceMap shows what goes down with it, who owns each piece, and where the runbook is.**
 
 It's a service catalog for teams that run microservices, drawn as a metro map. Services are stations and dependencies are track. Click a station to mark it disrupted, and the disruption runs down the line, hop by hop, to every service that depends on it.
@@ -7,6 +9,18 @@ It's a service catalog for teams that run microservices, drawn as a metro map. S
 ![The disruption sweep: Payments API fails and the red line reaches checkout and orders, then the storefronts, then the gateway](docs/screenshots/disruption-sweep.gif)
 
 Built with MongoDB, Express, React and Node (MERN) for the Frigga Cloud Labs SDE intern assignment.
+
+## At a glance
+
+| Requirement | Where it is met |
+|---|---|
+| MERN application | MongoDB + Mongoose 9, Express 5, React 19 + Vite, Node 20.19+ ([server/](server), [client/](client)) |
+| Runs from the README | `docker compose up --build`, or four npm commands ([Run it](#run-it)) |
+| Code0 activities, and what was independently verified | [Five Code0 activities](#five-code0-activities), each with its commit, what was wrong, and how it was checked |
+| Tested | 84 server tests (92% line coverage) and 7 client tests; lint and tests run in [CI](.github/workflows/ci.yml) on every push |
+| Correct under concurrency | Graph writes take a lease in MongoDB, so two API instances can't store a cycle ([ADR 001](docs/decisions/001-graph-writes-take-a-lease.md), [test](server/tests/graphLock.test.js)) |
+| Documented API | OpenAPI 3.1 generated from the validation schemas ([docs/openapi.json](docs/openapi.json), served at `/api/openapi.json`); a test fails if a route is undocumented |
+| Design decisions | [docs/decisions/](docs/decisions) (4 ADRs), [docs/SPEC.md](docs/SPEC.md) |
 
 ---
 
@@ -22,6 +36,7 @@ ServiceMap writes it down and computes the answer:
 | Who owns it, and who's on call? | **Disruption panel and service page:** owner team, on-call, runbook and repo for every affected service |
 | What depends on what? | **Map and service page:** typed dependencies (sync, async, datastore), each critical or not |
 | Which critical services aren't ready for an incident? | **Readiness:** six rules scored per service, worst first |
+| Is the map still true? | **Readiness → Map against traffic:** observed calls the map is missing, and declared dependencies with no traffic |
 
 The same category of tool is sold as Backstage, OpsLevel and Cortex. ServiceMap's angle is a blast radius that knows which links matter: mark a dependency non-critical and the failure stops spreading there.
 
@@ -31,12 +46,16 @@ The same category of tool is sold as Backstage, OpsLevel and Cortex. ServiceMap'
 - **Cycles can't be stored.** Adding a dependency that would close a loop is refused with `409 CYCLE_DETECTED`, and the UI draws the loop so you can see which edge to remove.
 - **Safe delete.** A service that others depend on can't be deleted unless you force it, and the dialog lists who would break.
 - **Readiness scorecards.** Six rules: has a description, has a repo, tier-1 services have a runbook and an on-call contact, production services don't depend on deprecated ones, and tier-1 services have no critical dependency on a tier-3 service. The Readiness page sorts services worst first.
+- **Drift detection.** Send spans (OpenTelemetry-shaped) to `POST /api/traces`. ServiceMap compares the calls it sees with the map, and lists the calls the map is missing (which a blast radius would miss) and the dependencies nobody calls any more. One click puts a missing call on the map, through the usual cycle check. See [ADR 003](docs/decisions/003-drift-from-traces.md).
 - **Drag to connect.** Drag from a station's side dot onto another station to add a dependency. It goes through the same cycle check.
+- **Safe to run shared.** Graph writes take a lease across instances. An optional write key is added by the client's proxy, so it never reaches the browser. Changes are rate-limited, responses carry security headers, request ids tie errors to log lines, and the server shuts down gracefully and sweeps orphaned edges at startup.
 - **Accessible.** You can tab to any station and press Enter to select it, and Escape clears the selection. Under `prefers-reduced-motion`, the sweep shows its end state at once. Colour is never the only signal: affected stations also show their hop number.
 
 | Map | Readiness | Service detail |
 |---|---|---|
 | ![Map](docs/screenshots/map.png) | ![Readiness](docs/screenshots/readiness.png) | ![Service detail](docs/screenshots/service-detail.png) |
+
+![Map against traffic: two calls the map is missing, one dependency with no traffic](docs/screenshots/drift.png)
 
 ## Run it
 
@@ -46,7 +65,7 @@ The same category of tool is sold as Backstage, OpsLevel and Cortex. ServiceMap'
 docker compose up --build
 ```
 
-Open <http://localhost:5173>. This starts MongoDB 7 and the API, loads the demo platform (15 services, 20 dependencies), and serves the client.
+Open <http://localhost:5173>. This starts MongoDB 7 and the API, loads the demo platform (15 services, 20 dependencies, a week of sample traffic), and serves the client. To require a key for changes, run `API_KEY=some-secret docker compose up --build`.
 
 ### Option B: local
 
@@ -64,11 +83,12 @@ Open <http://localhost:5173>. To start the demo over at any time, run `npm run s
 ### Tests
 
 ```bash
-npm test                             # 59 server tests; they start their own in-memory MongoDB
+npm test                             # 84 server tests (in-memory MongoDB) + 7 client tests (Vitest)
+npm run lint                         # ESLint, server and client
 npm run build                        # client production build
 ```
 
-CI (`.github/workflows/ci.yml`) runs both on every push and pull request.
+CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs lint, the tests with coverage, and the build on every push and pull request.
 
 ## Try this
 
@@ -76,6 +96,7 @@ CI (`.github/workflows/ci.yml`) runs both on every push and pull request.
 2. Tick **Critical dependencies only** and click **Catalog**. Recommendations drops out, because its link to Catalog is dotted (non-critical).
 3. Drag the dot on **Ledger DB** onto **Checkout**. The dialog refuses it and draws the loop Ledger DB → Checkout → Payments API → Ledger DB.
 4. **Readiness:** "3 of 8 tier-1 services fail at least one rule". Open **Orders**, add a runbook URL, and its rule turns green.
+5. **Readiness → Map against traffic:** Orders calls Inventory in production, but the map doesn't have it. Click **Add to map**, then go back to the map and disrupt **Inventory**. Orders is now in its blast radius.
 
 ## Architecture
 
@@ -86,19 +107,22 @@ client/  React + Vite
   api.js        one fetch wrapper; every error becomes an ApiError with code + details
 
 server/  Express 5 + Mongoose 9 + Zod 4
+  helmet ─▶ request id ─▶ write key ─▶ rate limit ─▶ routes/
   routes/ ─▶ validate (Zod) ─▶ controllers/ ─▶ services/ ─▶ models/
                                                   │
-                                                  ├─▶ graph/      pure functions: cycle check, blast radius
-                                                  └─▶ readiness/  pure functions: rules, scorecards
+                                                  ├─▶ graphLock   lease shared by all instances
+                                                  ├─▶ graph/      pure: cycle check, blast radius
+                                                  ├─▶ readiness/  pure: rules, scorecards
+                                                  └─▶ drift/      pure: spans → calls, map vs traffic
 ```
 
-- **The layering is strict.** Routes never touch models, and controllers hold no business logic. The graph and readiness code is plain functions with no database access, so it's unit tested without Mongo.
+- **The layering is strict.** Routes never touch models, and controllers hold no business logic. The graph, readiness and drift code is plain functions with no database access, so it's unit tested without Mongo.
 - **Every request is validated before it reaches a controller**, with strict Zod schemas. Unknown fields and misspelt filters are rejected, not ignored.
 - **One error shape**, from one error middleware, with no stack traces in responses:
   ```json
   { "error": { "code": "CYCLE_DETECTED", "message": "...", "details": [{ "path": "to", "cycle": ["ledger", "checkout", "payments", "ledger"] }] } }
   ```
-  The codes are `VALIDATION_ERROR` 400, `NOT_FOUND` 404, `CONFLICT` 409, `CYCLE_DETECTED` 409 and `INTERNAL` 500.
+  The codes are `VALIDATION_ERROR` 400, `UNAUTHORIZED` 401, `NOT_FOUND` 404, `CONFLICT` 409, `CYCLE_DETECTED` 409, `PAYLOAD_TOO_LARGE` 413, `RATE_LIMITED` 429, `INTERNAL` 500 and `BUSY` 503.
 
 ### The two graph algorithms
 
@@ -121,9 +145,11 @@ An edge `A → B` means "A depends on B".
 | DELETE | `/api/dependencies/:id` | Remove a dependency |
 | GET | `/api/graph` | All nodes and edges, for the map |
 | GET | `/api/services/:slug/scorecard`, `/api/scorecards` | Readiness scores |
-| GET | `/api/health` | Health check |
+| POST | `/api/traces` | Ingest spans; cross-service parent/child pairs become observed calls |
+| GET | `/api/drift?windowDays=` | Map against traffic: undeclared calls, dependencies with no traffic |
+| GET | `/api/health`, `/api/openapi.json` | Health check, and this API described as OpenAPI 3.1 |
 
-The full spec, with every workflow and edge case, is in [docs/SPEC.md](docs/SPEC.md).
+The machine-readable version is [docs/openapi.json](docs/openapi.json). It's generated from the same Zod schemas that validate requests, so it can't drift. The full spec, with every workflow and edge case, is in [docs/SPEC.md](docs/SPEC.md).
 
 ## Building it with Code0
 
@@ -152,13 +178,15 @@ The full spec, with every workflow and edge case, is in [docs/SPEC.md](docs/SPEC
 
 These went back to the Code0 team as product findings, with reproduction steps and suggested fixes.
 
-## Known limitations
+## Limits, and what was done about them
 
-- **The cycle check is check-then-insert.** Concurrent adds are serialised inside one API process (there's a test that fires `a → b` and `b → a` together). Several API instances would need a MongoDB transaction on a replica set, or a lock document.
-- **Force delete isn't atomic.** It deletes the edges, then the service. A crash in between leaves a service with no edges, which is harmless. The graph loader also ignores edges whose service is gone.
-- **No authentication or authorization.** Anyone who can reach the API can edit the catalog.
-- **The readiness rule list is mirrored in the client** (`client/src/lib/rules.js`) to draw the pass, fail and n/a segments. The fix is to have the scorecard API return every rule's status.
-- **Dependencies are entered by hand**, so the map is only as fresh as its last edit. The natural next step is to infer edges from tracing data (OpenTelemetry) and flag drift between declared and observed dependencies.
+| Limit | What's in place now | What would come next |
+|---|---|---|
+| Graph writes are check-then-act | A MongoDB lease serialises adds and deletes across every API instance, works on standalone MongoDB, recovers from a crashed holder, and is tested with the in-process queue bypassed ([ADR 001](docs/decisions/001-graph-writes-take-a-lease.md)) | On a replica set, transactions with write-conflict retry |
+| Force delete is two writes | It holds the lease, deletes edges before the service (so a crash leaves a retryable delete, never edges to nowhere), and an orphan sweep runs at startup | One transaction on a replica set |
+| One shared key, no user identity | Writes can require `x-api-key`, added server-side by the client proxy; reads stay open; changes are rate-limited ([ADR 004](docs/decisions/004-writes-need-a-key-reads-stay-open.md)) | SSO for people, scoped tokens for automation, an audit log |
+| The map is entered by hand | Drift detection against trace data, with one-click fixes ([ADR 003](docs/decisions/003-drift-from-traces.md)) | Pair spans across batches by `traceId`, and ingest straight from an OpenTelemetry collector |
+| Readiness rules were mirrored in the client | Removed: the scorecard API returns every rule's status, so rules live only on the server | — |
 
 ## Repository map
 
@@ -166,6 +194,8 @@ These went back to the Code0 team as product findings, with reproduction steps a
 client/              React app (see client/README.md)
 server/              Express API, tests, seed script
 docs/SPEC.md         the specification the phases were built from
+docs/decisions/      architecture decision records
+docs/openapi.json    generated API description (npm --prefix server run openapi)
 docs/runbooks/       demo runbooks the seed links to
 docs/demo-services/  stand-in repo pages for the fictional services
 .code0/tasks/        Code0 plans, as executed
