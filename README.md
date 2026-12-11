@@ -153,7 +153,7 @@ The machine-readable version is [docs/openapi.json](docs/openapi.json). It's gen
 
 ## Building it with Code0
 
-**Code0 (CodeZero)** was the main implementation agent, with **Claude Code** alongside it for planning, the readiness and seed phases, and fixes. My job was to direct and verify. The work started from a written spec ([docs/SPEC.md](docs/SPEC.md)) split into phases, each with its own tests as the definition of done. For each phase I reviewed Code0's plan against the spec, approved it, ran it, and verified the result before the next phase started. The plans Code0 executed are committed in [`.code0/tasks/`](.code0/tasks).
+**Code0 (CodeZero)** was the main implementation agent for the seven-phase build (phases 1–4 and 7). **Claude Code** built phases 5–6 and all the later work: the graph-write lease, drift detection, OpenAPI generation, security hardening, lint and CI. My job was to direct and verify. The work started from a written spec ([docs/SPEC.md](docs/SPEC.md)) split into phases, each with its own tests as the definition of done. For each phase I reviewed Code0's plan against the spec, approved it, ran it, and verified the result before the next phase started. The plans Code0 executed are committed in [`.code0/tasks/`](.code0/tasks).
 
 | Phase | Built by | How it was verified |
 |---|---|---|
