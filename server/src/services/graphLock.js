@@ -55,11 +55,37 @@ export async function releaseGraphLock(owner) {
   await GraphLock.deleteOne({ _id: LOCK_ID, owner });
 }
 
+// Extends our own lease. Matches only while we still hold it, so a holder that
+// already lost the lease cannot take it back from the new one.
+async function renewGraphLock(owner, ttlMs) {
+  const res = await GraphLock.updateOne(
+    { _id: LOCK_ID, owner, expiresAt: { $gt: new Date() } },
+    { $set: { expiresAt: new Date(Date.now() + ttlMs) } },
+  );
+  return res.modifiedCount === 1;
+}
+
+// Runs task while holding the lease. A heartbeat renews it every third of the
+// TTL, so a slow task keeps the lock instead of letting a second writer in.
+// If the lease is lost anyway (the database was unreachable for a whole TTL),
+// the check the task made may be stale, so it fails with 503 LEASE_LOST
+// instead of reporting success.
 export async function withGraphLock(task, options) {
+  const ttlMs = options?.ttlMs ?? LOCK_DEFAULTS.ttlMs;
   const owner = await acquireGraphLock(options);
+  let lost = false;
+  const heartbeat = setInterval(() => {
+    renewGraphLock(owner, ttlMs)
+      .then((ok) => { if (!ok) lost = true; })
+      .catch(() => {}); // a failed renewal is retried on the next beat
+  }, Math.max(10, Math.floor(ttlMs / 3)));
+  heartbeat.unref();
   try {
-    return await task();
+    const result = await task();
+    if (lost) throw new AppError('LEASE_LOST', 'The graph lock was lost during this change; retry it', 503);
+    return result;
   } finally {
+    clearInterval(heartbeat);
     await releaseGraphLock(owner);
   }
 }

@@ -16,6 +16,8 @@ Every graph write holds a lease: one document, `{ _id: 'dependency-graph', owner
 
 - It works across any number of API instances, on standalone MongoDB.
 - A crashed holder blocks writes for at most the TTL (10 s). After that the lease is taken over (tested).
+- A slow holder keeps the lease: a heartbeat renews it every third of the TTL, and only while the holder still owns it (tested, and the test fails if renewal is removed).
+- If the lease is lost anyway, for example the database was unreachable for a whole TTL, the check the task made may be stale. The change then fails with `503 LEASE_LOST` instead of reporting success. The write itself can't be undone, so a fencing token or a transaction is still the complete fix.
 - A writer that can't get the lease within 5 s gets `503 BUSY`, not a hang.
 - Writes are serialised. That's fine for a catalog, where changes are rare, and reads never take the lease.
 - With a replica set, a transaction plus a write-conflict retry would be the next step, and it would also make force delete atomic.

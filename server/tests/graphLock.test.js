@@ -44,6 +44,39 @@ describe('graph lease (works across API instances)', () => {
     expect(owner).toEqual(expect.any(String));
   });
 
+  it('keeps the lease while a task runs longer than the TTL', async () => {
+    let second;
+    await withGraphLock(
+      async () => {
+        await sleep(40);
+        // The 100 ms TTL has expired by now. Without renewal this would succeed.
+        second = await acquireGraphLock({ ttlMs: 1000, waitMs: 60 }).then(
+          () => 'acquired',
+          (err) => err.code,
+        );
+        await sleep(160);
+      },
+      { ttlMs: 100, waitMs: 1000 },
+    );
+    expect(second).toBe('BUSY');
+  });
+
+  it('fails with LEASE_LOST if the lease was taken over during the task', async () => {
+    let thief;
+    const run = withGraphLock(
+      async () => {
+        await GraphLock.deleteMany({}); // the lease disappears (expired and taken over)
+        thief = await acquireGraphLock({ ttlMs: 5000, waitMs: 200 });
+        await sleep(120); // long enough for a heartbeat to notice
+        return 'done';
+      },
+      { ttlMs: 90, waitMs: 1000 },
+    );
+    await expect(run).rejects.toMatchObject({ code: 'LEASE_LOST', status: 503 });
+    // the thief's lease is untouched
+    expect(await GraphLock.findOne({ owner: thief })).not.toBeNull();
+  });
+
   it('does not let a stale holder release someone else’s lease', async () => {
     const stale = await acquireGraphLock({ ttlMs: 30, waitMs: 1000 });
     await sleep(50);

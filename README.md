@@ -17,7 +17,7 @@ Built with MongoDB, Express, React and Node (MERN) for the Frigga Cloud Labs SDE
 | MERN application | MongoDB + Mongoose 9, Express 5, React 19 + Vite, Node 20.19+ ([server/](server), [client/](client)) |
 | Runs from the README | `docker compose up --build`, or four npm commands ([Run it](#run-it)) |
 | Code0 activities, and what was independently verified | [Five Code0 activities](#five-code0-activities), each with its commit, what was wrong, and how it was checked |
-| Tested | 86 server tests (93% line coverage) and 7 client tests; lint, tests and a `docker compose` smoke test run in [CI](.github/workflows/ci.yml) on every push |
+| Tested | 88 server tests (93% line coverage) and 7 client tests; lint, tests and a `docker compose` smoke test run in [CI](.github/workflows/ci.yml) on every push |
 | Correct under concurrency | Graph writes take a lease in MongoDB, so two API instances can't store a cycle ([ADR 001](docs/decisions/001-graph-writes-take-a-lease.md), [test](server/tests/graphLock.test.js)) |
 | Documented API | OpenAPI 3.1 generated from the validation schemas ([docs/openapi.json](docs/openapi.json), served at `/api/openapi.json`); a test fails if a route is undocumented |
 | Design decisions | [docs/decisions/](docs/decisions) (4 ADRs), [docs/SPEC.md](docs/SPEC.md) |
@@ -83,7 +83,7 @@ Open <http://localhost:5173>. To start the demo over at any time, run `npm run s
 ### Tests
 
 ```bash
-npm test                             # 86 server tests (in-memory MongoDB) + 7 client tests (Vitest)
+npm test                             # 88 server tests (in-memory MongoDB) + 7 client tests (Vitest)
 npm run lint                         # ESLint, server and client
 npm run build                        # client production build
 ```
@@ -182,7 +182,7 @@ These went back to the Code0 team as product findings, with reproduction steps a
 
 | Limit | What's in place now | What would come next |
 |---|---|---|
-| Graph writes are check-then-act | A MongoDB lease serialises dependency adds and service deletes across every API instance (removing a single edge can't create a cycle, so it skips the lease), works on standalone MongoDB, recovers from a crashed holder, and is tested with the in-process queue bypassed ([ADR 001](docs/decisions/001-graph-writes-take-a-lease.md)) | On a replica set, transactions with write-conflict retry |
+| Graph writes are check-then-act | A MongoDB lease serialises dependency adds and service deletes across every API instance (removing a single edge can't create a cycle, so it skips the lease), works on standalone MongoDB, recovers from a crashed holder, renews itself while a slow write runs (and fails with 503 `LEASE_LOST` rather than succeed on a lost lease), and is tested with the in-process queue bypassed ([ADR 001](docs/decisions/001-graph-writes-take-a-lease.md)) | On a replica set, transactions with write-conflict retry, which also removes the small window after a lost lease |
 | Force delete is two writes | It holds the lease, deletes edges before the service (so a crash leaves a retryable delete, never edges to nowhere), and an orphan sweep runs at startup | One transaction on a replica set |
 | One shared key, no user identity | Writes can require `x-api-key`, added server-side by the client proxy; reads stay open; changes are rate-limited ([ADR 004](docs/decisions/004-writes-need-a-key-reads-stay-open.md)) | SSO for people, scoped tokens for automation, an audit log |
 | The map is entered by hand | Drift detection against trace data, with one-click fixes ([ADR 003](docs/decisions/003-drift-from-traces.md)); and [callmap](https://github.com/CodexManvik/callmap), a companion tool that finds the edges in a repo's code and deployment config and pushes them into this catalog through the API (16 of 16 on Online Boutique) | Pair spans across batches by `traceId`, and ingest straight from an OpenTelemetry collector |
