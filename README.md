@@ -1,6 +1,6 @@
 # ServiceMap
 
-[![CI](https://github.com/CodexManvik/frigga_sde/actions/workflows/ci.yml/badge.svg)](https://github.com/CodexManvik/frigga_sde/actions/workflows/ci.yml)
+[![CI](https://github.com/CodexManvik/servicemap/actions/workflows/ci.yml/badge.svg)](https://github.com/CodexManvik/servicemap/actions/workflows/ci.yml)
 
 **When a service goes down, ServiceMap shows what goes down with it, who owns each piece, and where the runbook is.**
 
@@ -166,13 +166,13 @@ The machine-readable version is [docs/openapi.json](docs/openapi.json). It's gen
 
 ### Five Code0 activities
 
-1. **Graph algorithms, Phase 3** ([6eb5af3](https://github.com/CodexManvik/frigga_sde/commit/6eb5af3)). Code0 wrote `wouldCreateCycle` and `blastRadius` as pure functions with unit tests on the first pass. The review focused on the two properties the product depends on. Blast radius must return the *shortest* hop count when two paths reach the same service (a diamond). The cycle error must return the actual loop, not just "cycle found". Both are pinned by tests. This was Code0's strongest output in the project.
+1. **Graph algorithms, Phase 3** ([6eb5af3](https://github.com/CodexManvik/servicemap/commit/6eb5af3)). Code0 wrote `wouldCreateCycle` and `blastRadius` as pure functions with unit tests on the first pass. The review focused on the two properties the product depends on. Blast radius must return the *shortest* hop count when two paths reach the same service (a diamond). The cycle error must return the actual loop, not just "cycle found". Both are pinned by tests. This was Code0's strongest output in the project.
 
-2. **React client, Phase 7** ([6cad14a](https://github.com/CodexManvik/frigga_sde/commit/6cad14a)). Code0 built all four pages from the design brief and the build passed. Checking it in a browser found two real bugs. The map rendered **near-black** on a dark-mode machine, and the graph was **cropped** at both edges. The root cause: npm resolved `@xyflow/react` to v13, but the code used v12 APIs. In v13 `colorMode` became `forceColorMode`, the default follows the OS theme, and `fitView` padding is now in pixels. That was confirmed against the v13 changelog and fixed. Takeaway: a passing build doesn't verify a UI. Pin the major version, and look at it.
+2. **React client, Phase 7** ([6cad14a](https://github.com/CodexManvik/servicemap/commit/6cad14a)). Code0 built all four pages from the design brief and the build passed. Checking it in a browser found two real bugs. The map rendered **near-black** on a dark-mode machine, and the graph was **cropped** at both edges. The root cause: npm resolved `@xyflow/react` to v13, but the code used v12 APIs. In v13 `colorMode` became `forceColorMode`, the default follows the OS theme, and `fitView` padding is now in pixels. That was confirmed against the v13 changelog and fixed. Takeaway: a passing build doesn't verify a UI. Pin the major version, and look at it.
 
-3. **Services API, Phase 2** ([72e652f](https://github.com/CodexManvik/frigga_sde/commit/72e652f)). The Mongoose 9 and Zod 4 upgrade was correct, and the tests and production audit passed. But the approved `npm install` ran in the repo root instead of `server/`, which left a stray `package.json` and `node_modules`. It was caught in review and removed. Approved commands should carry their working directory.
+3. **Services API, Phase 2** ([72e652f](https://github.com/CodexManvik/servicemap/commit/72e652f)). The Mongoose 9 and Zod 4 upgrade was correct, and the tests and production audit passed. But the approved `npm install` ran in the repo root instead of `server/`, which left a stray `package.json` and `node_modules`. It was caught in review and removed. Approved commands should carry their working directory.
 
-4. **Dependency endpoints, Phase 4** ([30df163](https://github.com/CodexManvik/frigga_sde/commit/30df163) to [feb9258](https://github.com/CodexManvik/frigga_sde/commit/feb9258)). The 409, force-delete and cycle behaviour was correct and re-checked with curl. Code0's automatic per-task commits were **off by one**: each commit already held the next task's files. The code was right but the history was misleading, so agent commits get a diff review rather than trust in the commit message.
+4. **Dependency endpoints, Phase 4** ([30df163](https://github.com/CodexManvik/servicemap/commit/30df163) to [feb9258](https://github.com/CodexManvik/servicemap/commit/feb9258)). The 409, force-delete and cycle behaviour was correct and re-checked with curl. Code0's automatic per-task commits were **off by one**: each commit already held the next task's files. The code was right but the history was misleading, so agent commits get a diff review rather than trust in the commit message.
 
 5. **Plan, approve, run.** Every phase went through Code0's plan gate. Plans were checked against the spec before approval, which kept each phase's scope tight (for example, "no server changes" for the client phase). After Phase 7, Code0 left its dev server running and serving a stale build. That's a reminder to verify against a fresh run.
 
